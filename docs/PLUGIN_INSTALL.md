@@ -15,7 +15,9 @@
 
 ## 2. Где взять JAR
 
-GitHub → репозиторий PRISMA → **Actions** → **Prisma Minecraft Plugin Artifact** → последний зелёный запуск на ветке `PRISMA` → артефакт `PrismaPlugin-2.1.0` (внутри zip лежит `PrismaPlugin-2.1.0.jar`).
+GitHub → репозиторий PRISMA → **Releases** → релиз **plugin-latest** → файл `PrismaPlugin-2.1.0.jar`. Релиз обновляется автоматически после каждого изменения плагина в ветке `PRISMA`; в описании указан коммит, из которого собран JAR.
+
+Запасной путь: **Actions** → **Prisma Minecraft Plugin Artifact** → последний зелёный запуск → артефакт `PrismaPlugin-2.1.0` (внутри zip лежит тот же JAR).
 
 JAR не содержит ключей: настройки хранятся только на сервере.
 

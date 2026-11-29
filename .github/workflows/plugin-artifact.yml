@@ -22,6 +22,9 @@ jobs:
     name: Build PrismaPlugin 2.1.0
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # contents: write is only used by the release step below, which runs for pushes to PRISMA.
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,3 +71,17 @@ jobs:
           name: PrismaPlugin-${{ steps.version.outputs.version }}
           path: minecraft-plugin/build/libs/PrismaPlugin-${{ steps.version.outputs.version }}.jar
           if-no-files-found: error
+
+      - name: Publish the JAR as the plugin-latest release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/PRISMA'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          JAR="minecraft-plugin/build/libs/PrismaPlugin-${VERSION}.jar"
+          gh release delete plugin-latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create plugin-latest "$JAR" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "PrismaPlugin ${VERSION}: последняя сборка ветки PRISMA" \
+            --notes "Сборка из коммита ${GITHUB_SHA}. Установка: docs/PLUGIN_INSTALL.md. Файл PrismaPlugin-${VERSION}.jar не содержит ключей."
