@@ -1,6 +1,11 @@
+# Заполните supabase.url и supabase.service-role-key и перезапустите сервер.
+# Ключ service_role даёт полный доступ к базе: никому не показывайте этот файл и не выкладывайте его в репозиторий.
 supabase:
-  url: "https://YOUR_PROJECT.supabase.co"
+  url: "https://YOUR-PROJECT-REF.supabase.co"
   service-role-key: "YOUR_SUPABASE_SERVICE_ROLE_KEY"
+
+# Имя этого сервера в панели (heartbeat/онлайн).
+server-name: "primary"
 
 moderation-poll-interval-seconds: 10
 http-timeout-seconds: 8
