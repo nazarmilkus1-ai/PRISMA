@@ -67,7 +67,14 @@ public final class PrismaPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
+        try {
+            if (PluginConfig.ensureConfigFile(getDataFolder(), getResource("config.yml.example"))) {
+                getLogger().warning("Создан plugins/PrismaPlugin/config.yml. Впишите supabase.url и supabase.service-role-key и перезапустите сервер.");
+            }
+        } catch (java.io.IOException e) {
+            getLogger().severe("Не удалось создать config.yml: " + e.getMessage());
+        }
+        reloadConfig();
         PluginConfig config;
         try { config = PluginConfig.from(getConfig()); }
         catch (IllegalStateException e) {
@@ -82,7 +89,11 @@ public final class PrismaPlugin extends JavaPlugin {
 
         boolean geyserPresent = getServer().getPluginManager().getPlugin("Geyser-Spigot") != null;
         boolean floodgatePresent = getServer().getPluginManager().getPlugin("floodgate") != null;
-        if (!geyserPresent || !floodgatePresent) getLogger().warning("Geyser/Floodgate integration is incomplete: Bedrock authentication must be checked before release.");
+        if (geyserPresent != floodgatePresent) {
+            getLogger().warning("Geyser и Floodgate нужны вместе: установлен только один из них, вход с Bedrock работать не будет.");
+        } else if (!geyserPresent) {
+            getLogger().info("Geyser/Floodgate не найдены: сервер принимает только Java-игроков.");
+        }
 
         PlayerStateCache cache = new PlayerStateCache();
         playerHomes = new PlayerHomesStore(this);

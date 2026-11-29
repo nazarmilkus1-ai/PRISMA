@@ -113,7 +113,7 @@ Push-Location minecraft-plugin
 Pop-Location
 ```
 
-The JAR is written to minecraft-plugin/build/libs. On a test Paper server, stop the server, copy the generated JAR into plugins, create plugins/PrismaPlugin/config.yml from config.yml.example, set the server-only Supabase URL and service-role key, initialize Geyser/Floodgate if needed, and test before production.
+The JAR is written to minecraft-plugin/build/libs. On a test Paper server, stop the server, copy the generated JAR into plugins and start once: the plugin writes plugins/PrismaPlugin/config.yml from the bundled config.yml.example and stays disabled until you set the server-only Supabase URL and service-role key. Initialize Geyser/Floodgate if needed and test before production. A step-by-step guide in Russian is in [PLUGIN_INSTALL.md](PLUGIN_INSTALL.md).
 
 Never commit the real plugin config.yml.
 
