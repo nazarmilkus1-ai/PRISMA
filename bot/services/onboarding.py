@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from aiogram import Bot
 
 from config import MODERATION_GROUP_ID
-from db.rpc import bot_claim_onboarding_digest
+from db.rpc import bot_agent_claim, bot_claim_onboarding_digest
 from keyboards.inline import onboarding_group_keyboard
 
 logger = logging.getLogger(__name__)
@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 TELEGRAM_MESSAGE_LIMIT = 3900
 DIGEST_TZ = ZoneInfo(os.getenv("ONBOARDING_DIGEST_TZ", "Europe/Kyiv"))
 DIGEST_HOUR = int(os.getenv("ONBOARDING_DIGEST_HOUR", "12"))
+# Persisted guard (agent_state.last_onboarding_digest) so a restart never repeats the digest.
+DIGEST_MIN_INTERVAL_SECONDS = 20 * 3600
 NOT_OPENED = "NOT_OPENED"
 OPENED_NO_APPLICATION = "OPENED_NO_APPLICATION"
 
@@ -184,9 +186,16 @@ async def run_onboarding_reminder_worker(bot: Bot, stop_event: asyncio.Event):
         now = datetime.now(DIGEST_TZ)
         if now.hour >= DIGEST_HOUR and last_sent_on != now.date():
             try:
-                status, _ = await deliver_onboarding_digest(bot, force=True)
-                if status in {"sent", "empty"}:
+                claim = await bot_agent_claim("onboarding_digest", DIGEST_MIN_INTERVAL_SECONDS)
+                if claim.error:
+                    logger.warning("Onboarding digest guard failed: %s", claim.error)
+                elif claim.data is not True:
+                    # Already sent within the last 20 hours (possibly before a restart).
                     last_sent_on = now.date()
+                else:
+                    status, _ = await deliver_onboarding_digest(bot, force=True)
+                    if status in {"sent", "empty"}:
+                        last_sent_on = now.date()
             except Exception:
                 logger.exception("Unexpected onboarding reminder worker error")
 

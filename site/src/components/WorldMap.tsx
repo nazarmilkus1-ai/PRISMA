@@ -12,10 +12,13 @@ function objectX(item:MapObject){return "x" in item?item.x:item.center_x;}
 function objectY(item:MapObject){return "center_y" in item?item.center_y:item.y;}
 function objectZ(item:MapObject){return "z" in item?item.z:item.center_z;}
 
+const WORLDS:{id:string;label:string}[]=[{id:"world",label:"Обычный мир"},{id:"world_nether",label:"Незер"},{id:"world_the_end",label:"Край"}];
 const KIND_LABEL:Record<string,string>={SPAWN:"Спавн",CITY:"Город",IMPORTANT:"Важное",EVENT:"Событие",CLAN:"Клан"};
 
 export function WorldMap({markers,villages}:{markers:Marker[];villages:Village[]}){
-  const [zoom,setZoom]=useState(1),[world,setWorld]=useState("world"),[query,setQuery]=useState(""),[kind,setKind]=useState("ALL"),[selected,setSelected]=useState<{type:"marker";item:Marker}|{type:"village";item:Village}|null>(null);
+  const countIn=(w:string)=>markers.filter(m=>m.world===w).length+villages.filter(v=>v.world===w).length;
+  // Open on the first world that actually has objects, otherwise the map looks empty while e.g. the Nether holds a town.
+  const [zoom,setZoom]=useState(1),[world,setWorld]=useState(()=>WORLDS.find(w=>countIn(w.id)>0)?.id??"world"),[query,setQuery]=useState(""),[kind,setKind]=useState("ALL"),[selected,setSelected]=useState<{type:"marker";item:Marker}|{type:"village";item:Village}|null>(null);
   const filteredM=useMemo(()=>markers.filter(m=>m.world===world&&(kind==="ALL"||m.kind===kind)&&(!query.trim()||m.title.toLowerCase().includes(query.trim().toLowerCase())||String(m.description||"").toLowerCase().includes(query.trim().toLowerCase()))),[markers,world,kind,query]);
   const filteredV=useMemo(()=>villages.filter(v=>v.world===world&&(!query.trim()||v.name.toLowerCase().includes(query.trim().toLowerCase()))),[villages,world,query]);
   const X=(x:number)=>50+(x/12500)*44*zoom; const Y=(z:number)=>50+(z/12500)*44*zoom;
@@ -25,7 +28,7 @@ export function WorldMap({markers,villages}:{markers:Marker[];villages:Village[]
     <div className="prisma-glass-surface border-b px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-sm font-semibold">PRISMA World Map</p><p className="text-xs text-[var(--muted-foreground)]">Лёгкая координатная карта без Dynmap</p></div>
-        <div className="flex items-center gap-2"><select value={world} onChange={e=>{setWorld(e.target.value);setSelected(null)}} className="rounded-lg border bg-[var(--card)] px-2 py-1.5 text-xs"><option value="world">Обычный мир</option><option value="world_nether">Незер</option><option value="world_the_end">Край</option></select><button type="button" onClick={()=>setZoom(z=>Math.min(2,z+0.2))} className="rounded-lg border px-2.5 py-1.5 text-sm">+</button><button type="button" onClick={()=>setZoom(z=>Math.max(.6,z-.2))} className="rounded-lg border px-2.5 py-1.5 text-sm">−</button></div>
+        <div className="flex items-center gap-2"><select value={world} onChange={e=>{setWorld(e.target.value);setSelected(null)}} className="rounded-lg border bg-[var(--card)] px-2 py-1.5 text-xs">{WORLDS.map(w=><option key={w.id} value={w.id}>{w.label} ({countIn(w.id)})</option>)}</select><button type="button" onClick={()=>setZoom(z=>Math.min(2,z+0.2))} className="rounded-lg border px-2.5 py-1.5 text-sm">+</button><button type="button" onClick={()=>setZoom(z=>Math.max(.6,z-.2))} className="rounded-lg border px-2.5 py-1.5 text-sm">−</button></div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_180px_auto]">
         <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск точки или города" className="prisma-glass-control h-9 w-full rounded-lg border px-3 py-2 text-xs"/>
@@ -57,7 +60,7 @@ export function WorldMap({markers,villages}:{markers:Marker[];villages:Village[]
         <text x="4" y="96" fontSize="2.3" fill="currentColor" opacity=".65">−12 500</text><text x="84" y="96" fontSize="2.3" fill="currentColor" opacity=".65">+12 500</text>
       </svg>
     </div>
-    {!filteredM.length&&!filteredV.length?<p className="prisma-glass-surface border-t px-4 py-6 text-center text-xs text-[var(--muted-foreground)]">По этому фильтру ничего не найдено.</p>:null}
+    {!filteredM.length&&!filteredV.length?<p className="prisma-glass-surface border-t px-4 py-6 text-center text-xs text-[var(--muted-foreground)]">{markers.length+villages.length===0?"На карте пока нет объектов: города кланов появятся здесь после создания деревни в игре (/village), а важные точки добавляет команда сервера.":"В этом мире по фильтру ничего не найдено — переключите мир или сбросьте поиск."}</p>:null}
     {(filteredM.length||filteredV.length)?<div className="prisma-glass-surface border-t p-4">
       <div className="mb-3 flex items-center justify-between gap-3"><p className="text-xs font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">Объекты</p><span className="text-[10px] text-[var(--muted-foreground)]">Показано до 24</span></div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

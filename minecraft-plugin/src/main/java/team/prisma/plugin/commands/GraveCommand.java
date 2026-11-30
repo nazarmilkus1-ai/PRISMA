@@ -1,8 +1,5 @@
 package team.prisma.plugin.commands;
 
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -12,16 +9,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import team.prisma.plugin.cache.PlayerStateCache;
 import team.prisma.plugin.graves.GraveStore;
 import team.prisma.plugin.graves.GraveStore.Grave;
-import team.prisma.plugin.graves.GraveStore.Operation;
-import team.prisma.plugin.graves.GraveStore.Result;
 import team.prisma.plugin.listeners.GraveListener;
 
 import java.util.List;
 import java.util.Locale;
 
 public final class GraveCommand implements CommandExecutor, TabCompleter {
-    private static final double MAX_DISTANCE_SQUARED = 25.0d;
-
     private final JavaPlugin plugin;
     private final PlayerStateCache cache;
     private final GraveStore store;
@@ -103,7 +96,7 @@ public final class GraveCommand implements CommandExecutor, TabCompleter {
         player.sendMessage("§7Мир и координаты: §f" + grave.world() + " "
             + block(grave.x()) + " " + block(grave.y()) + " " + block(grave.z()));
         player.sendMessage("§7Срок действия: §f" + seconds + " сек.");
-        player.sendMessage("§7Подойдите к метке на расстояние до 5 блоков и используйте §f/grave claim " + grave.id());
+        player.sendMessage("§7Подойдите к метке и нажмите на неё (ПКМ) либо используйте §f/grave claim " + grave.id());
     }
 
     private void claim(Player player, String[] args) {
@@ -111,48 +104,7 @@ public final class GraveCommand implements CommandExecutor, TabCompleter {
             player.sendMessage("§7Использование: /grave claim <id>");
             return;
         }
-        long now = System.currentTimeMillis();
-        Grave inProgress = store.claimingFor(player.getUniqueId()).stream()
-            .filter(candidate -> candidate.id().equalsIgnoreCase(args[1]))
-            .findFirst().orElse(null);
-        if (inProgress != null) {
-            // A transaction already authorized before a restart can be resumed after clearing space.
-            listener.deliverClaim(player, inProgress, true);
-            return;
-        }
-        Grave grave = visibleGrave(player, args[1]);
-        if (grave == null) {
-            player.sendMessage("§cМогила не найдена, истекла или у вас нет доступа к ней.");
-            return;
-        }
-        World world = Bukkit.getWorld(grave.world());
-        if (world == null) {
-            player.sendMessage("§cМир могилы не загружен. Предметы не выдавались.");
-            return;
-        }
-        if (!player.getWorld().getUID().equals(world.getUID())) {
-            player.sendMessage("§cВы должны находиться в том же мире, где находится могила.");
-            return;
-        }
-        Location target = new Location(world, grave.x(), grave.y(), grave.z());
-        if (player.getLocation().distanceSquared(target) > MAX_DISTANCE_SQUARED) {
-            player.sendMessage("§cПодойдите к метке ближе — не дальше 5 блоков.");
-            return;
-        }
-
-        Operation operation = store.beginClaim(grave.id(), player.getUniqueId(),
-            player.hasPermission("prisma.command.grave.admin"), now);
-        if (operation.result() != Result.SAVED || operation.grave() == null) {
-            switch (operation.result()) {
-                case EXPIRED -> player.sendMessage("§cСрок действия могилы истёк.");
-                case FORBIDDEN -> player.sendMessage("§cЗабрать эту могилу может только владелец или администратор.");
-                case ALREADY_CLAIMING -> player.sendMessage("§cПолучение этой могилы уже обрабатывается.");
-                case STORAGE_UNAVAILABLE, FAILED -> player.sendMessage("§cНе удалось начать получение. Предметы не изменены.");
-                default -> player.sendMessage("§cМогила недоступна.");
-            }
-            return;
-        }
-        listener.deliverClaim(player, operation.grave(), true);
+        listener.claim(player, args[1], true);
     }
 
     private Grave visibleGrave(Player player, String rawId) {
@@ -174,7 +126,7 @@ public final class GraveCommand implements CommandExecutor, TabCompleter {
     private static void usage(CommandSender sender) {
         sender.sendMessage("§7/grave или /graves §8— список ваших могил");
         sender.sendMessage("§7/grave info <id> §8— информация и координаты");
-        sender.sendMessage("§7/grave claim <id> §8— вернуть предметы у метки");
+        sender.sendMessage("§7ПКМ по метке могилы §8— забрать предметы (или §7/grave claim <id>§8)");
     }
 
     @Override

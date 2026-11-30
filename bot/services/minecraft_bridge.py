@@ -38,6 +38,11 @@ _GROUP_COMMANDS = frozenset({
 })
 
 
+def _format_bridge_text(nickname: str, body: str) -> str:
+    """Telegram line for a Minecraft chat message: short `[MC] nick` header, then the text."""
+    return f"<b>[MC] {html.escape(nickname)}</b>\n{html.escape(body)}"
+
+
 def _clean_text(value: str, maximum: int = 500) -> str:
     cleaned = " ".join((value or "").replace("\x00", " ").split()).strip()
     if not cleaned or len(cleaned) > maximum:
@@ -186,16 +191,12 @@ class MinecraftChatBridge(BaseMiddleware):
                 logger.warning("Claimed Minecraft chat message has no ID or lease token")
                 continue
             nickname = _clean_text(str(row.get("minecraft_nickname") or "Minecraft"), 64)
-            world = _clean_text(str(row.get("minecraft_world") or "world"), 80)
             body = _clean_text(str(row.get("message") or ""))
             if not nickname or not body:
                 await self._finish(message_id, lease_token, "FAILED", "INVALID_QUEUE_PAYLOAD")
                 continue
 
-            text = (
-                f"🎮 <b>[Minecraft] {html.escape(nickname)} · {html.escape(world)}</b>\n"
-                f"{html.escape(body)}"
-            )
+            text = _format_bridge_text(nickname, body)
             try:
                 await bot.send_message(
                     chat_id=target_chat_id,
