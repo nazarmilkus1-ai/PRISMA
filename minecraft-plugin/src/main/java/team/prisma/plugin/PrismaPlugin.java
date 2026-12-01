@@ -222,6 +222,11 @@ public final class PrismaPlugin extends JavaPlugin {
             PointsCommand pointsCommand = new PointsCommand(this, supabase, cache, mainMenu);
             ppCmd.setExecutor(pointsCommand);
             ppCmd.setTabCompleter(pointsCommand);
+            var dailyCmd = getCommand("daily");
+            if (dailyCmd != null) {
+                dailyCmd.setExecutor(pointsCommand);
+                dailyCmd.setTabCompleter(pointsCommand);
+            }
         }
         var mapCmd = getCommand("worldmap");
         if (mapCmd != null) mapCmd.setExecutor(new MapCommand(exploreMaps));
