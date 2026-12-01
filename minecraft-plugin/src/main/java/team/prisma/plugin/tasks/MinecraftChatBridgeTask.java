@@ -105,9 +105,9 @@ public final class MinecraftChatBridgeTask implements Runnable {
 
                 long now = System.currentTimeMillis();
                 deliveredThisSession.put(id, now);
-                Component line = Component.text("[Telegram] ", NamedTextColor.AQUA)
+                Component line = Component.text("[TG] ", NamedTextColor.AQUA)
                     .append(Component.text(sender, NamedTextColor.GOLD))
-                    .append(Component.text(": ", NamedTextColor.GRAY))
+                    .append(Component.text(" » ", NamedTextColor.DARK_GRAY))
                     .append(Component.text(message, NamedTextColor.WHITE));
                 try {
                     Bukkit.broadcast(line);

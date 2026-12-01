@@ -2,6 +2,8 @@ package team.prisma.plugin.listeners;
 
 import com.google.gson.JsonObject;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -34,6 +36,18 @@ public final class ChatListener implements Listener {
         this.supabase = supabase;
         this.cache = cache;
         this.modules = modules;
+    }
+
+    /**
+     * One look for Java and Bedrock (Geyser shows the same component): "[РОЛЬ] Ник » текст".
+     * The display name already carries the role prefix set by PlayerRoleDisplay.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void styleChat(AsyncChatEvent event) {
+        event.renderer((source, sourceDisplayName, message, viewer) -> Component.empty()
+            .append(sourceDisplayName)
+            .append(Component.text(" » ", NamedTextColor.DARK_GRAY))
+            .append(message.colorIfAbsent(NamedTextColor.WHITE)));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

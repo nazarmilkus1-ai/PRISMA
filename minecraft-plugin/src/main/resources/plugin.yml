@@ -37,6 +37,12 @@ permissions:
   prisma.command.grave:
     description: Доступ к собственным могилам после смерти
     default: false
+  prisma.command.land:
+    description: Личные территории (приват чанков)
+    default: false
+  prisma.land.bypass:
+    description: Обход защиты чужих территорий (администрация)
+    default: false
   prisma.command.grave.admin:
     description: Доступ администратора к могилам всех игроков
     default: false
@@ -208,6 +214,11 @@ commands:
     usage: /grave [list|info <id>|claim <id>]
     aliases: [graves]
     permission: prisma.command.grave
+  land:
+    description: Личные территории: занять чанк, дать доступ друзьям
+    usage: /land [claim|unclaim|info|list|trust <ник>|untrust <ник>|trusted]
+    aliases: [lands, территория, приват]
+    permission: prisma.command.land
   warn:
     description: Выдать предупреждение участнику PRISMA
     usage: /warn <ник> <причина>

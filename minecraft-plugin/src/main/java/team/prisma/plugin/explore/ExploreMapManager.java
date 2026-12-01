@@ -50,7 +50,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * - Data is keyed by the profile, so Java and Bedrock accounts of one profile share the map.
  */
 public final class ExploreMapManager implements Listener {
-    private static final int BLOCKS_PER_PIXEL = 4;
+    private static final int BLOCKS_PER_PIXEL = 8;
     private static final int RECORD_RADIUS_CHUNKS = 1;
     private static final long MIN_REDRAW_MS = 2_000L;
     private static final int MAX_RECORDS_PER_TICK = 6;

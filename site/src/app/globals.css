@@ -152,6 +152,32 @@
 html {
   background: var(--bg);
   font-family: ui-sans-serif, system-ui, sans-serif;
+  /* phones: never let one wide element zoom the whole page out or add a sideways scroll */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img, svg, video, canvas, iframe {
+  max-width: 100%;
+}
+
+pre, code {
+  overflow-wrap: anywhere;
+}
+
+table {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  h1, h2, h3, p, li, a, td, th {
+    overflow-wrap: anywhere;
+  }
 }
 
 body {

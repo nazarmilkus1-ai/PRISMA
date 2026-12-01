@@ -22,6 +22,13 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(live.live_intent("какие есть ивенты"), ("events", False))
         self.assertIsNone(live.live_intent("что такое призма"))
 
+    def test_server_status_slang_questions_use_live_data(self):
+        for question in ("Че когда серв", "А сервер есть или нет?", "Сервер готов?", "призма, кто щас на сервере",
+                         "сервер работает?", "когда сервер", "Сервер включили?"):
+            self.assertEqual(live.live_intent(question), ("online", False), question)
+        for question in ("кфг флюгера что делает?", "Ну скока он уже делается", "дай ссылку в чат"):
+            self.assertIsNone(live.live_intent(question), question)
+
     def test_personal_data_never_in_groups(self):
         with mock.patch.object(live, "_stats", mock.AsyncMock(return_value="SECRET")) as stats:
             text = run(live.live_answer("моя статистика", 1, True, private=False))
