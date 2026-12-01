@@ -120,7 +120,7 @@ commands:
     aliases: [ии, prismaai]
   help:
     description: Краткая справка по разделам PRISMA
-    usage: /help [перемещение|кланы|авторизация|персонал]
+    usage: "/help [перемещение|кланы|авторизация|персонал]"
     aliases: [prismahelp]
   register:
     description: Установить пароль PRISMA Auth
@@ -137,21 +137,21 @@ commands:
     aliases: [auth]
   clan:
     description: Управление кланом
-    usage: /clan <подкоманда> [аргументы]
+    usage: "/clan <подкоманда> [аргументы]"
     aliases: [клан]
     permission: prisma.command.clan
   village:
     description: Управление селом и территорией клана
-    usage: /village <create|list|info|delete|radius|home> [аргументы]
+    usage: "/village <create|list|info|delete|radius|home> [аргументы]"
     aliases: [село]
     permission: prisma.command.village
   sethome:
     description: Сохранить личный дом
-    usage: /sethome [1|2]
+    usage: "/sethome [1|2]"
     permission: prisma.command.homes
   home:
     description: Телепортироваться к личному дому
-    usage: /home [1|2]
+    usage: "/home [1|2]"
     permission: prisma.command.homes
   homes:
     description: Список личных домов
@@ -159,12 +159,12 @@ commands:
     permission: prisma.command.homes
   delhome:
     description: Удалить личный дом
-    usage: /delhome <1|2>
+    usage: "/delhome <1|2>"
     aliases: [deletehome]
     permission: prisma.command.homes
   spawn:
     description: Телепортироваться на основной или дополнительный спавн
-    usage: /spawn [0–999]
+    usage: "/spawn [0–999]"
     permission: prisma.command.spawns
   spawns:
     description: Список точек появления
@@ -185,17 +185,17 @@ commands:
     permission: prisma.command.menu
   pp:
     description: PRISMA Points — баланс, продажа ресурсов серверу и магазин
-    usage: /pp [sell <предмет> [кол-во|all] | buy <товар>]
+    usage: "/pp [sell <предмет> [кол-во|all] | buy <товар>]"
     aliases: [points, баланс]
     permission: prisma.command.menu
   worldmap:
-    description: Личная карта мира: только места, где вы были, и ваши точки
-    usage: /worldmap [zoom [4|8|16|32|64|128]]
+    description: "Личная карта мира: только места, где вы были, и ваши точки"
+    usage: "/worldmap [zoom [4|8|16|32|64|128]]"
     aliases: [карта, pmap]
     permission: prisma.command.menu
   coords:
     description: Показать координаты или поделиться ими
-    usage: /coords [share]
+    usage: "/coords [share]"
     permission: prisma.command.journey
   lastdeath:
     description: Показать последнее сохранённое место смерти
@@ -203,20 +203,20 @@ commands:
     permission: prisma.command.journey
   checkpoint:
     description: Управлять личными контрольными точками
-    usage: /checkpoint <list|set|go|delete> [имя]
+    usage: "/checkpoint <list|set|go|delete> [имя]"
     permission: prisma.command.journey
   hud:
     description: Включить или отключить HUD и информацию TAB
-    usage: /hud [on|off|status]
+    usage: "/hud [on|off|status]"
     permission: prisma.command.hud
   grave:
     description: Список и безопасное получение предметов из могил
-    usage: /grave [list|info <id>|claim <id>]
+    usage: "/grave [list|info <id>|claim <id>]"
     aliases: [graves]
     permission: prisma.command.grave
   land:
-    description: Личные территории: занять чанк, дать доступ друзьям
-    usage: /land [claim|unclaim|info|list|trust <ник>|untrust <ник>|trusted]
+    description: "Личные территории: занять чанк, дать доступ друзьям"
+    usage: "/land [claim|unclaim|info|list|trust <ник>|untrust <ник>|trusted]"
     aliases: [lands, территория, приват]
     permission: prisma.command.land
   warn:
@@ -225,7 +225,7 @@ commands:
     permission: prisma.command.moderation
   mute:
     description: Ограничить чат игрока на срок или навсегда
-    usage: /mute <ник> <длительность|perm> <причина>
+    usage: "/mute <ник> <длительность|perm> <причина>"
     permission: prisma.command.moderation
   unmute:
     description: Снять активный мут
@@ -253,14 +253,14 @@ commands:
     permission: prisma.command.moderation
   tpall:
     description: Массовая телепортация с подтверждением
-    usage: /tpall [confirm|cancel]
+    usage: "/tpall [confirm|cancel]"
     permission: prisma.command.tpall
   prismadiag:
     description: Проверка соединения Prisma с Supabase
     usage: /prismadiag <minecraft_nickname>
   prismacommands:
     description: Полный список команд PRISMA
-    usage: /prismacommands [страница]
+    usage: "/prismacommands [страница]"
     aliases: [commands, mccommands, команды]
     permission: prisma.command.commands
   ptp:
