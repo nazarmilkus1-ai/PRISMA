@@ -111,6 +111,8 @@ public final class PlayerRoleDisplay {
         "prisma.command.moderation",
         "prisma.command.grave",
         "prisma.command.grave.admin",
+        "prisma.command.land",
+        "prisma.land.bypass",
         "prisma.command.tpall",
         "prisma.staff.content_maker",
         "prisma.command.tpa",
@@ -146,6 +148,7 @@ public final class PlayerRoleDisplay {
                 "prisma.command.menu",
                 "prisma.command.hud",
                 "prisma.command.grave",
+                "prisma.command.land",
                 "prisma.command.tpa",
                 "prisma.command.tpaccept",
                 "prisma.command.tpdeny",
@@ -162,6 +165,11 @@ public final class PlayerRoleDisplay {
                     "owner".equals(role)
                     || "head_admin".equals(role)
                     || ("moderation".equals(branch) && priority >= 60);
+
+                case "prisma.land.bypass" ->
+                    ("admin".equals(role) && "moderation".equals(branch) && priority >= 60)
+                    || "head_admin".equals(role)
+                    || "owner".equals(role);
 
                 case "prisma.command.grave.admin" ->
                     ("admin".equals(role) && "moderation".equals(branch) && priority >= 60)

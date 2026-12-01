@@ -40,6 +40,9 @@ import team.prisma.plugin.commands.PlayerJourneyCommand;
 import team.prisma.plugin.journey.PlayerJourneyStore;
 import team.prisma.plugin.listeners.PlayerJourneyListener;
 import team.prisma.plugin.commands.GraveCommand;
+import team.prisma.plugin.commands.LandCommand;
+import team.prisma.plugin.lands.LandListener;
+import team.prisma.plugin.lands.LandStore;
 import team.prisma.plugin.commands.ModerationCommand;
 import team.prisma.plugin.graves.GraveStore;
 import team.prisma.plugin.listeners.GraveListener;
@@ -64,6 +67,7 @@ public final class PrismaPlugin extends JavaPlugin {
     private PlayerJourneyStore journeyStore;
     private GraveStore graveStore;
     private GraveListener graveListener;
+    private LandStore landStore;
 
     @Override
     public void onEnable() {
@@ -120,6 +124,8 @@ public final class PrismaPlugin extends JavaPlugin {
         graveListener.initialize();
         getServer().getPluginManager().registerEvents(new BlockPlaceListener(cache, modules), this);
         getServer().getPluginManager().registerEvents(new VillageProtectionListener(villages, cache, staff, modules), this);
+        landStore = new LandStore(this);
+        getServer().getPluginManager().registerEvents(new LandListener(landStore, modules), this);
 
         PrismaHelpCommand helpCommand = new PrismaHelpCommand(cache, modules);
         var help = getCommand("help");
@@ -235,6 +241,14 @@ public final class PrismaPlugin extends JavaPlugin {
             getLogger().warning("'grave' command not found -- check plugin.yml.");
         }
 
+        LandCommand landCommand = new LandCommand(this, landStore, villages);
+        var land = getCommand("land");
+        if (land != null) {
+            bindGatedCommand(land, landCommand, landCommand, modules, "minecraft-village-protection");
+        } else {
+            getLogger().warning("'land' command not found -- check plugin.yml.");
+        }
+
         TpAllCommand tpAllCommand = new TpAllCommand(this, cache, supabase);
         var tpall = getCommand("tpall");
         if (tpall != null) {
@@ -326,6 +340,7 @@ public final class PrismaPlugin extends JavaPlugin {
         if (exploreMaps != null) exploreMaps.stop();
         if (exploreStore != null) exploreStore.close();
         if (playerHomes != null) playerHomes.close();
+        if (landStore != null) landStore.close();
         if (spawnPoints != null) spawnPoints.close();
         if (journeyStore != null) journeyStore.close();
         if (supabase != null) supabase.shutdown();

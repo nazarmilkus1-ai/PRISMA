@@ -14,7 +14,14 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from db.rpc import bot_get_clan_info, bot_get_server_status
 
 _INTENTS: tuple[tuple[str, re.Pattern, bool], ...] = (
-    ("online", re.compile(r"кто (сейчас )?(онлайн|играет|на сервере)|сколько (человек|игроков|людей).*(онлайн|сервер)|онлайн (сейчас|на сервере)|сервер (работает|жив|лежит)", re.I), False),
+    ("online", re.compile(
+        r"кто (сейчас |щас |сегодня )?(онлайн|играет|на сервере|есть на сервере)"
+        r"|сколько (человек|игроков|людей).*(онлайн|сервер)"
+        r"|онлайн (сейчас|щас|на сервере)"
+        r"|сервер(а|е)?\s*(сейчас |щас |уже )?(работает|жив|лежит|включ|выключ|запущ|открыт|готов|есть|онлайн|оффлайн|офлайн|вкл|выкл|не работает)"
+        r"|(есть|будет)\s+ли\s+сервер|сервер\s+(есть|будет)\s+или\s+нет"
+        r"|когда\s+(будет\s+|включат\s+|запустят\s+|откроют\s+|уже\s+)?(сервер|серв)\b"
+        r"|(че|чё|что)\s+(там\s+)?(с\s+)?(сервер|серв)\b|\bсерв\s*(готов|есть|работает|включ)", re.I), False),
     ("stats", re.compile(r"(моя|мою|мои)\s+(статистик|активност)|сколько я (играл|наиграл)|мой (уровень|рейтинг|xp|опыт|k/?d)", re.I), True),
     ("clan", re.compile(r"(мой|моего|мои)\s+клан|в каком я клане|состою ли я в клан", re.I), True),
     ("punish", re.compile(r"(мои|мое|моё)\s+(наказани|бан|мут|варн)|меня (забанили|замутили|наказали)|почему я (в бане|забанен|замучен)|есть ли у меня (бан|мут|варн|наказани)", re.I), True),
@@ -39,7 +46,12 @@ async def _online() -> str:
     if players_err and not metrics and not state:
         return "❌ Статус сервера сейчас недоступен."
     count = len(names) if not players_err else int((metrics or {}).get("online_players") or 0)
-    lines = [f"🖥 <b>Сервер</b>: {escape(str(state or 'unknown').upper())} · онлайн <b>{count}/{(metrics or {}).get('max_players', '—')}</b>"]
+    maximum = (metrics or {}).get("max_players", "—")
+    state_text = str(state or "").lower()
+    if state_text in {"offline", "stopped", "down"}:
+        # One honest line: no player counts for a server that is switched off.
+        return "🖥 <b>Сервер сейчас выключен.</b> Как только его запустят — статус сразу появится здесь и в боте (кнопка «Сервер»)."
+    lines = [f"🖥 <b>Сервер</b>: {escape(str(state or 'unknown').upper())} · онлайн <b>{count}/{maximum}</b>"]
     if names:
         lines.append("Сейчас играют: " + ", ".join(f"<code>{escape(n)}</code>" for n in names))
     return "\n".join(lines)
