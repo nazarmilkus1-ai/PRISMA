@@ -75,6 +75,7 @@ export const PARTICIPANT_RPC = {
   dashboard: "participant_get_dashboard",
   application: "participant_get_application",
   notifications: "participant_get_notifications",
+  pp: "participant_get_pp",
 } as const;
 
 export type ParticipantApplication = Omit<Application, "user_id">;
