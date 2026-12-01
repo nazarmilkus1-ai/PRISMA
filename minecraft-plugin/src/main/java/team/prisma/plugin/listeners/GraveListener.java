@@ -7,14 +7,18 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
@@ -34,9 +38,14 @@ import java.util.logging.Level;
 /**
  * Death markers and idempotent delivery. A CLAIMING record plus claim-id item tags
  * let the plugin resume safely after a restart rather than issuing the same grave twice.
+ * A grave is collected by clicking its marker (an invisible Interaction hitbox under the text label);
+ * {@code /grave claim <id>} stays as a fallback.
  */
 public final class GraveListener implements Listener {
     private static final double MARKER_Y_OFFSET = 1.0d;
+    private static final double CLAIM_DISTANCE_SQUARED = 25.0d;
+    private static final float HITBOX_WIDTH = 1.4f;
+    private static final float HITBOX_HEIGHT = 2.0f;
     private static final int CLAIM_ITEM_TAG_VERSION = 1;
 
     private final JavaPlugin plugin;
@@ -102,8 +111,8 @@ public final class GraveListener implements Listener {
         spawnMarker(grave);
         scheduleExpiry(grave);
         player.sendMessage("§6Предметы сохранены в могиле §e#" + grave.id()
-            + "§6. Подойдите к метке и используйте §e/grave claim " + grave.id()
-            + "§6 в течение 15 минут.");
+            + "§6. Подойдите к метке и нажмите на неё §e(ПКМ)§6 в течение 15 минут. "
+            + "Запасной вариант: §e/grave claim " + grave.id());
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
@@ -119,6 +128,82 @@ public final class GraveListener implements Listener {
             if (!store.isStorageHealthy()) return;
         }
         cleanOrphanClaimTags(player);
+    }
+
+    /** Right click on the marker hitbox collects the grave. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onMarkerClick(PlayerInteractEntityEvent event) {
+        if (!(event.getRightClicked() instanceof Interaction hitbox) || !isMarker(hitbox)) return;
+        event.setCancelled(true);
+        // The event fires once per hand; only the main hand collects.
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        claim(event.getPlayer(), markerId(hitbox), false);
+    }
+
+    /** Left click (punch) on the marker hitbox collects the grave as well and never damages it. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onMarkerPunch(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Interaction hitbox) || !isMarker(hitbox)) return;
+        event.setCancelled(true);
+        if (event.getDamager() instanceof Player player) claim(player, markerId(hitbox), false);
+    }
+
+    /**
+     * Starts and delivers a claim. {@code checkDistance} is true for the typed command (the player must stand
+     * within 5 blocks of the marker); a click on the hitbox already proves the player is next to it.
+     */
+    public void claim(Player player, String rawId, boolean checkDistance) {
+        if (!store.isStorageHealthy()) {
+            player.sendMessage("§cХранилище могил недоступно. Данные не изменены.");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Grave inProgress = store.claimingFor(player.getUniqueId()).stream()
+            .filter(candidate -> candidate.id().equalsIgnoreCase(rawId))
+            .findFirst().orElse(null);
+        if (inProgress != null) {
+            // A transaction already authorized before a restart can be resumed after clearing space.
+            deliverClaim(player, inProgress, true);
+            return;
+        }
+        Grave grave = store.pending(rawId, now);
+        if (grave != null && !grave.ownerId().equals(player.getUniqueId())
+            && !player.hasPermission("prisma.command.grave.admin")) {
+            player.sendMessage("§cЭто чужая могила: забрать её может только владелец или администратор.");
+            return;
+        }
+        if (grave == null) {
+            player.sendMessage("§cМогила не найдена, истекла или у вас нет доступа к ней.");
+            return;
+        }
+        World world = Bukkit.getWorld(grave.world());
+        if (world == null) {
+            player.sendMessage("§cМир могилы не загружен. Предметы не выдавались.");
+            return;
+        }
+        if (!player.getWorld().getUID().equals(world.getUID())) {
+            player.sendMessage("§cВы должны находиться в том же мире, где находится могила.");
+            return;
+        }
+        if (checkDistance && player.getLocation().distanceSquared(
+            new Location(world, grave.x(), grave.y(), grave.z())) > CLAIM_DISTANCE_SQUARED) {
+            player.sendMessage("§cПодойдите к метке ближе — не дальше 5 блоков.");
+            return;
+        }
+
+        Operation operation = store.beginClaim(grave.id(), player.getUniqueId(),
+            player.hasPermission("prisma.command.grave.admin"), now);
+        if (operation.result() != Result.SAVED || operation.grave() == null) {
+            switch (operation.result()) {
+                case EXPIRED -> player.sendMessage("§cСрок действия могилы истёк.");
+                case FORBIDDEN -> player.sendMessage("§cЗабрать эту могилу может только владелец или администратор.");
+                case ALREADY_CLAIMING -> player.sendMessage("§cПолучение этой могилы уже обрабатывается.");
+                case STORAGE_UNAVAILABLE, FAILED -> player.sendMessage("§cНе удалось начать получение. Предметы не изменены.");
+                default -> player.sendMessage("§cМогила недоступна.");
+            }
+            return;
+        }
+        deliverClaim(player, operation.grave(), true);
     }
 
     @EventHandler
@@ -156,16 +241,16 @@ public final class GraveListener implements Listener {
         if (!canFit(inventory.getStorageContents(), taggedItems)) {
             // Once a claim was started, do not discard an expired grave if recovery needs more inventory space.
             if (System.currentTimeMillis() >= grave.expiresAtEpochMilli()) {
-                player.sendMessage("§cПолучение могилы сохранено, но инвентарь заполнен. Освободите слоты и повторите §f/grave claim "
-                    + grave.id() + "§c; эта уже начатая операция не истечёт.");
+                player.sendMessage("§cПолучение могилы сохранено, но инвентарь заполнен. Освободите слоты и нажмите на метку ещё раз "
+                    + "(или §f/grave claim " + grave.id() + "§c); эта уже начатая операция не истечёт.");
                 return;
             }
             if (!store.rollbackClaim(grave.id(), grave.claimId())) {
                 failClosed(player, "Не удалось отменить получение могилы после проверки инвентаря.");
                 return;
             }
-            player.sendMessage("§cВ инвентаре недостаточно места. Освободите слоты и повторите §f/grave claim "
-                + grave.id() + "§c у метки.");
+            player.sendMessage("§cВ инвентаре недостаточно места. Освободите слоты и нажмите на метку ещё раз "
+                + "(или §f/grave claim " + grave.id() + "§c).");
             return;
         }
 
@@ -194,8 +279,8 @@ public final class GraveListener implements Listener {
     public void removeMarker(Grave grave) {
         if (grave == null) return;
         Entity recorded = grave.markerEntityId() == null ? null : Bukkit.getEntity(grave.markerEntityId());
-        if (recorded instanceof TextDisplay display && markerId(display).equals(grave.id())) {
-            display.remove();
+        if (recorded != null && isMarker(recorded) && markerId(recorded).equals(grave.id())) {
+            recorded.remove();
         }
 
         World world = Bukkit.getWorld(grave.world());
@@ -216,18 +301,47 @@ public final class GraveListener implements Listener {
                 raw.remove();
                 return;
             }
-            marker.setText("§6Могила §f#" + grave.id() + "\n§e/grave claim " + grave.id());
+            marker.setText("§6Могила §f#" + grave.id() + "\n§eНажмите ПКМ, чтобы забрать");
             marker.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
             marker.setPersistent(true);
             marker.setSeeThrough(true);
             marker.setShadowed(true);
-            marker.addScoreboardTag("prisma_grave_marker");
-            marker.getPersistentDataContainer().set(markerKey, PersistentDataType.STRING, grave.id());
+            tagMarker(marker, grave.id());
             // Marker identity is carried by persistent entity data; no second write is needed here.
             // This keeps a valid saved grave claimable even if the disk fails after the first write.
         } catch (RuntimeException error) {
             plugin.getLogger().log(Level.WARNING, "[Graves] Не удалось создать метку могилы " + grave.id(), error);
         }
+        spawnHitbox(world, grave);
+    }
+
+    /** Invisible click target around the label; without it the text display cannot be clicked. */
+    private void spawnHitbox(World world, Grave grave) {
+        try {
+            Entity raw = world.spawnEntity(new Location(world, grave.x(), grave.y(), grave.z()), EntityType.INTERACTION);
+            if (!(raw instanceof Interaction hitbox)) {
+                raw.remove();
+                return;
+            }
+            hitbox.setInteractionWidth(HITBOX_WIDTH);
+            hitbox.setInteractionHeight(HITBOX_HEIGHT);
+            hitbox.setResponsive(true);
+            hitbox.setPersistent(true);
+            tagMarker(hitbox, grave.id());
+        } catch (RuntimeException error) {
+            plugin.getLogger().log(Level.WARNING,
+                "[Graves] Не удалось создать зону нажатия могилы " + grave.id() + "; можно использовать /grave claim", error);
+        }
+    }
+
+    private void tagMarker(Entity entity, String graveId) {
+        entity.addScoreboardTag("prisma_grave_marker");
+        entity.getPersistentDataContainer().set(markerKey, PersistentDataType.STRING, graveId);
+    }
+
+    private boolean isMarker(Entity entity) {
+        return (entity instanceof TextDisplay || entity instanceof Interaction)
+            && entity.getScoreboardTags().contains("prisma_grave_marker");
     }
 
     private void scheduleExpiry(Grave grave) {
@@ -246,21 +360,20 @@ public final class GraveListener implements Listener {
 
     private void cleanupMarkers(Chunk chunk, long now) {
         for (Entity entity : chunk.getEntities()) {
-            if (!(entity instanceof TextDisplay display)
-                || !display.getScoreboardTags().contains("prisma_grave_marker")) continue;
-            String id = markerId(display);
-            if (id.isBlank() || !store.hasActivePending(id, now)) display.remove();
+            if (!isMarker(entity)) continue;
+            String id = markerId(entity);
+            if (id.isBlank() || !store.hasActivePending(id, now)) entity.remove();
         }
     }
 
     private void removeMatchingMarkers(Chunk chunk, String id) {
         for (Entity entity : chunk.getEntities()) {
-            if (entity instanceof TextDisplay display && id.equals(markerId(display))) display.remove();
+            if (isMarker(entity) && id.equals(markerId(entity))) entity.remove();
         }
     }
 
-    private String markerId(TextDisplay display) {
-        return display.getPersistentDataContainer().getOrDefault(markerKey, PersistentDataType.STRING, "");
+    private String markerId(Entity entity) {
+        return entity.getPersistentDataContainer().getOrDefault(markerKey, PersistentDataType.STRING, "");
     }
 
     private ItemStack addClaimTag(ItemStack source, String claimId) {
