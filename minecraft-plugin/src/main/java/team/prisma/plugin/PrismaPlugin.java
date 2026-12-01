@@ -41,6 +41,7 @@ import team.prisma.plugin.journey.PlayerJourneyStore;
 import team.prisma.plugin.listeners.PlayerJourneyListener;
 import team.prisma.plugin.commands.GraveCommand;
 import team.prisma.plugin.commands.LandCommand;
+import team.prisma.plugin.explore.WorldTileMapper;
 import team.prisma.plugin.lands.LandListener;
 import team.prisma.plugin.lands.LandStore;
 import team.prisma.plugin.commands.ModerationCommand;
@@ -68,6 +69,7 @@ public final class PrismaPlugin extends JavaPlugin {
     private GraveStore graveStore;
     private GraveListener graveListener;
     private LandStore landStore;
+    private WorldTileMapper tileMapper;
 
     @Override
     public void onEnable() {
@@ -124,6 +126,8 @@ public final class PrismaPlugin extends JavaPlugin {
         graveListener.initialize();
         getServer().getPluginManager().registerEvents(new BlockPlaceListener(cache, modules), this);
         getServer().getPluginManager().registerEvents(new VillageProtectionListener(villages, cache, staff, modules), this);
+        tileMapper = new WorldTileMapper(this, supabase);
+        tileMapper.start();
         landStore = new LandStore(this);
         getServer().getPluginManager().registerEvents(new LandListener(landStore, modules), this);
 
@@ -341,6 +345,7 @@ public final class PrismaPlugin extends JavaPlugin {
         if (exploreStore != null) exploreStore.close();
         if (playerHomes != null) playerHomes.close();
         if (landStore != null) landStore.close();
+        if (tileMapper != null) tileMapper.stop();
         if (spawnPoints != null) spawnPoints.close();
         if (journeyStore != null) journeyStore.close();
         if (supabase != null) supabase.shutdown();

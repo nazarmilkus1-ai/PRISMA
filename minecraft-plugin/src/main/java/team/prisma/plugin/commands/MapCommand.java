@@ -20,6 +20,21 @@ public final class MapCommand implements CommandExecutor {
             sender.sendMessage("Эта команда доступна только игрокам.");
             return true;
         }
+        if (args.length > 0 && (args[0].equalsIgnoreCase("zoom") || args[0].equalsIgnoreCase("масштаб"))) {
+            int scale;
+            if (args.length > 1) {
+                try {
+                    scale = maps.setZoom(player, Integer.parseInt(args[1]));
+                } catch (NumberFormatException ignored) {
+                    player.sendMessage("§7Использование: /worldmap zoom [4|8|16|32|64|128]");
+                    return true;
+                }
+            } else {
+                scale = maps.cycleZoom(player);
+            }
+            player.sendMessage("§6Масштаб карты: §f1 пиксель = " + scale + " блоков. §7Shift+ПКМ с картой в руке тоже меняет масштаб.");
+            return true;
+        }
         switch (maps.give(player)) {
             case GIVEN -> {
                 player.sendMessage("§aВаша карта PRISMA выдана. Она показывает только те места, где вы были.");

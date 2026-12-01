@@ -1,6 +1,7 @@
 "use client";
 
 import {useMemo,useState} from "react";
+import {TerrainMap,useTileIndex} from "./TerrainMap";
 
 type Marker={id:string;kind:string;title:string;description?:string|null;x:number;y?:number;z:number;color?:string|null;world:string};
 type Village={id:string;name:string;center_x:number;center_y:number;center_z:number;radius:number;world:string;clans?:any};
@@ -15,7 +16,9 @@ function objectZ(item:MapObject){return "z" in item?item.z:item.center_z;}
 const WORLDS:{id:string;label:string}[]=[{id:"world",label:"Обычный мир"},{id:"world_nether",label:"Незер"},{id:"world_the_end",label:"Край"}];
 const KIND_LABEL:Record<string,string>={SPAWN:"Спавн",CITY:"Город",IMPORTANT:"Важное",EVENT:"Событие",CLAN:"Клан"};
 
-export function WorldMap({markers,villages}:{markers:Marker[];villages:Village[]}){
+export function WorldMap({markers,villages,ownClanId}:{markers:Marker[];villages:Village[];ownClanId?:string|null}){
+  const tiles=useTileIndex();
+  const hasTiles=!!tiles&&tiles.length>0;
   const countIn=(w:string)=>markers.filter(m=>m.world===w).length+villages.filter(v=>v.world===w).length;
   // Open on the first world that actually has objects, otherwise the map looks empty while e.g. the Nether holds a town.
   const [zoom,setZoom]=useState(1),[world,setWorld]=useState(()=>WORLDS.find(w=>countIn(w.id)>0)?.id??"world"),[query,setQuery]=useState(""),[kind,setKind]=useState("ALL"),[selected,setSelected]=useState<{type:"marker";item:Marker}|{type:"village";item:Village}|null>(null);
@@ -27,7 +30,7 @@ export function WorldMap({markers,villages}:{markers:Marker[];villages:Village[]
   return <div className="overflow-hidden rounded-3xl border bg-[#eef2ef] dark:bg-[#17201b]">
     <div className="prisma-glass-surface border-b px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="text-sm font-semibold">PRISMA World Map</p><p className="text-xs text-[var(--muted-foreground)]">Лёгкая координатная карта без Dynmap</p></div>
+        <div><p className="text-sm font-semibold">PRISMA World Map</p><p className="text-xs text-[var(--muted-foreground)]">Реальная карта мира: рельеф, блоки и территории кланов</p></div>
         <div className="flex items-center gap-2"><select value={world} onChange={e=>{setWorld(e.target.value);setSelected(null)}} className="rounded-lg border bg-[var(--card)] px-2 py-1.5 text-xs">{WORLDS.map(w=><option key={w.id} value={w.id}>{w.label} ({countIn(w.id)})</option>)}</select><button type="button" onClick={()=>setZoom(z=>Math.min(2,z+0.2))} className="rounded-lg border px-2.5 py-1.5 text-sm">+</button><button type="button" onClick={()=>setZoom(z=>Math.max(.6,z-.2))} className="rounded-lg border px-2.5 py-1.5 text-sm">−</button></div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_180px_auto]">
@@ -44,7 +47,8 @@ export function WorldMap({markers,villages}:{markers:Marker[];villages:Village[]
       </div>
     </div>:null}
 
-    <div className="relative">
+    {hasTiles?<TerrainMap world={world} regions={tiles!} markers={filteredM as any} villages={filteredV as any} ownClanId={ownClanId} onSelect={s=>setSelected(s.type==="marker"?{type:"marker",item:filteredM.find(m=>m.id===s.id)!}:{type:"village",item:filteredV.find(v=>v.id===s.id)!})}/>:null}
+    <div className={hasTiles?"hidden":"relative"}>
       <svg viewBox="0 0 100 100" className="block aspect-square w-full">
         <rect x="0" y="0" width="100" height="100" fill="currentColor" opacity=".025"/>
         {Array.from({length:11}).map((_,i)=><g key={i}><line x1={i*10} y1="0" x2={i*10} y2="100" stroke="currentColor" opacity=".08"/><line x1="0" y1={i*10} x2="100" y2={i*10} stroke="currentColor" opacity=".08"/></g>)}
