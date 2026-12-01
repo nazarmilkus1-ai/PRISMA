@@ -423,7 +423,7 @@ requireText("minecraft-plugin/src/main/java/team/prisma/plugin/graves/GraveStore
 requireText("minecraft-plugin/src/main/java/team/prisma/plugin/listeners/GraveListener.java", "event.getDrops().clear()");
 requireText("minecraft-plugin/src/main/java/team/prisma/plugin/listeners/GraveListener.java", "player.saveData()");
 requireText("minecraft-plugin/src/main/java/team/prisma/plugin/listeners/GraveListener.java", "PersistentDataType.STRING");
-requireText("minecraft-plugin/src/main/java/team/prisma/plugin/commands/GraveCommand.java", "MAX_DISTANCE_SQUARED = 25.0d");
+requireText("minecraft-plugin/src/main/java/team/prisma/plugin/listeners/GraveListener.java", "CLAIM_DISTANCE_SQUARED = 25.0d");
 requireText("minecraft-plugin/src/main/java/team/prisma/plugin/PrismaPlugin.java", "new GraveStore(this)");
 requireText("minecraft-plugin/src/main/resources/plugin.yml", "prisma.command.grave.admin");
 requireText("minecraft-plugin/src/main/resources/plugin.yml", "prisma.command.moderation");

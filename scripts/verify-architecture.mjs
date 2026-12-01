@@ -1190,20 +1190,21 @@ for (const marker of [
 for (const marker of [
   "event.getDrops().clear()",
   "store.create(",
-  "marker.addScoreboardTag(",
+  "entity.addScoreboardTag(",
   "PersistentDataType.STRING",
   "player.saveData()",
   "store.completeClaim(",
   "store.claimingFor(player.getUniqueId())",
   "onChunkLoad(ChunkLoadEvent event)",
+  "CLAIM_DISTANCE_SQUARED = 25.0d",
+  "onMarkerClick(PlayerInteractEntityEvent event)",
 ]) {
   if (!graveListener.includes(marker)) failures.push("Grave recovery/marker handler is incomplete: " + marker);
 }
 for (const marker of [
   'case "claim", "restore" -> claim(player, args)',
-  "MAX_DISTANCE_SQUARED = 25.0d",
   'player.hasPermission("prisma.command.grave.admin")',
-  "listener.deliverClaim(player, operation.grave(), true)",
+  "listener.claim(player, args[1], true)",
 ]) {
   if (!graveCommand.includes(marker)) failures.push("Grave command is incomplete: " + marker);
 }
