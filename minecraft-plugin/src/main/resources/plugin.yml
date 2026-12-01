@@ -190,7 +190,7 @@ commands:
     permission: prisma.command.menu
   worldmap:
     description: Личная карта мира: только места, где вы были, и ваши точки
-    usage: /worldmap
+    usage: /worldmap [zoom [4|8|16|32|64|128]]
     aliases: [карта, pmap]
     permission: prisma.command.menu
   coords:

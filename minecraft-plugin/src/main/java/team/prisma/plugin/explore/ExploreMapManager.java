@@ -50,7 +50,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * - Data is keyed by the profile, so Java and Bedrock accounts of one profile share the map.
  */
 public final class ExploreMapManager implements Listener {
-    private static final int BLOCKS_PER_PIXEL = 8;
+    private static final int[] ZOOMS = {4, 8, 16, 32, 64, 128};
+    private static final int DEFAULT_ZOOM = 1;
     private static final int RECORD_RADIUS_CHUNKS = 1;
     private static final long MIN_REDRAW_MS = 2_000L;
     private static final int MAX_RECORDS_PER_TICK = 6;
@@ -66,6 +67,7 @@ public final class ExploreMapManager implements Listener {
     private final Map<Integer, String> mapOwners = new ConcurrentHashMap<>();
     private final Map<String, Integer> ownerMaps = new ConcurrentHashMap<>();
     private final Map<UUID, long[]> lastDraw = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> zoomLevels = new ConcurrentHashMap<>();
     private final Map<Color, Byte> colorCache = new HashMap<>();
     private final MapRenderer renderer = new ExploreRenderer();
     private int recordTask = -1;
@@ -151,6 +153,7 @@ public final class ExploreMapManager implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         lastDraw.remove(event.getPlayer().getUniqueId());
+        zoomLevels.remove(event.getPlayer().getUniqueId());
         String profile = cache.userIdOf(event.getPlayer().getUniqueId());
         if (profile == null) return;
         boolean stillOnline = false;
@@ -162,6 +165,43 @@ public final class ExploreMapManager implements Listener {
             }
         }
         if (stillOnline) store.saveAsync(profile); else store.release(profile);
+    }
+
+    // ------------------------------------------------------------------ zoom
+
+    public int blocksPerPixel(Player player) {
+        return ZOOMS[zoomLevels.getOrDefault(player.getUniqueId(), DEFAULT_ZOOM)];
+    }
+
+    /** Next zoom step (wraps): 4 → 8 → … → 128 blocks per pixel. Returns the new scale. */
+    public int cycleZoom(Player player) {
+        int next = (zoomLevels.getOrDefault(player.getUniqueId(), DEFAULT_ZOOM) + 1) % ZOOMS.length;
+        zoomLevels.put(player.getUniqueId(), next);
+        lastDraw.remove(player.getUniqueId());
+        return ZOOMS[next];
+    }
+
+    /** Picks the closest available scale for a requested blocks-per-pixel value. */
+    public int setZoom(Player player, int blocksPerPixel) {
+        int best = 0;
+        for (int i = 1; i < ZOOMS.length; i++) {
+            if (Math.abs(ZOOMS[i] - blocksPerPixel) < Math.abs(ZOOMS[best] - blocksPerPixel)) best = i;
+        }
+        zoomLevels.put(player.getUniqueId(), best);
+        lastDraw.remove(player.getUniqueId());
+        return ZOOMS[best];
+    }
+
+    /** Sneak + right-click with the map in hand changes the zoom. */
+    @EventHandler(ignoreCancelled = true)
+    public void onZoomClick(org.bukkit.event.player.PlayerInteractEvent event) {
+        if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        if (!event.getAction().isRightClick() || !event.getPlayer().isSneaking()) return;
+        String profile = cache.userIdOf(event.getPlayer().getUniqueId());
+        if (profile == null || !isOwnMap(event.getItem(), profile)) return;
+        event.setCancelled(true);
+        int scale = cycleZoom(event.getPlayer());
+        event.getPlayer().sendActionBar(Component.text("Масштаб карты: 1 пиксель = " + scale + " блоков (Shift+ПКМ — сменить)", NamedTextColor.GOLD));
     }
 
     // ------------------------------------------------------------------ map item
@@ -271,14 +311,14 @@ public final class ExploreMapManager implements Listener {
                 long cellKey = ExploreStore.PlayerData.key(centerX >> 4, centerZ >> 4);
                 if (last != null && last[1] == cellKey && now - last[0] < MIN_REDRAW_MS) return;
                 lastDraw.put(player.getUniqueId(), new long[]{now, cellKey});
-                draw(canvas, player, profile, world, centerX, centerZ);
+                draw(canvas, player, profile, world, centerX, centerZ, blocksPerPixel(player));
             } catch (RuntimeException exception) {
                 // a broken frame must never disturb the player or the server
             }
         }
     }
 
-    private void draw(MapCanvas canvas, Player player, String profile, World world, int centerX, int centerZ) {
+    private void draw(MapCanvas canvas, Player player, String profile, World world, int centerX, int centerZ, int scale) {
         ExploreStore.PlayerData data = store.of(profile);
         byte fog = MapPalette.matchColor(34, 30, 26);
         String worldName = world.getName();
@@ -289,19 +329,23 @@ public final class ExploreMapManager implements Listener {
             for (int px = 0; px < 128; px++) {
                 byte color = fog;
                 if (overworld && data != null) {
-                    int wx = centerX + (px - 64) * BLOCKS_PER_PIXEL;
-                    int wz = centerZ + (py - 64) * BLOCKS_PER_PIXEL;
-                    int cx = Math.floorDiv(wx, 16);
-                    int cz = Math.floorDiv(wz, 16);
-                    long key = ExploreStore.PlayerData.key(cx, cz);
-                    if (key != lastKey) {
-                        lastKey = key;
-                        lastCell = data.get(worldName, cx, cz);
-                    }
-                    if (lastCell != null) {
-                        int sx = Math.floorMod(wx, 16) / 4;
-                        int sz = Math.floorMod(wz, 16) / 4;
-                        color = lastCell[sz * 4 + sx];
+                    int span = scale >= 64 ? 3 : (scale >= 32 ? 2 : 1);
+                    for (int sy = 0; sy < span && color == fog; sy++) {
+                        for (int sx2 = 0; sx2 < span && color == fog; sx2++) {
+                            int wx = centerX + (px - 64) * scale + sx2 * scale / span;
+                            int wz = centerZ + (py - 64) * scale + sy * scale / span;
+                            int cx = Math.floorDiv(wx, 16);
+                            int cz = Math.floorDiv(wz, 16);
+                            long key = ExploreStore.PlayerData.key(cx, cz);
+                            if (key != lastKey) {
+                                lastKey = key;
+                                lastCell = data.get(worldName, cx, cz);
+                            }
+                            if (lastCell != null) {
+                                int sample = lastCell[Math.floorMod(wz, 16) / 4 * 4 + Math.floorMod(wx, 16) / 4];
+                                if (sample != 0) color = (byte) sample;
+                            }
+                        }
                     }
                 }
                 canvas.setPixel(px, py, color);
@@ -309,31 +353,31 @@ public final class ExploreMapManager implements Listener {
         }
         MapCursorCollection cursors = new MapCursorCollection();
         if (overworld) {
-            addMarkers(cursors, player, worldName, centerX, centerZ);
+            addMarkers(cursors, player, worldName, centerX, centerZ, scale);
         }
         cursors.addCursor(new MapCursor((byte) 0, (byte) 0, direction(player.getLocation().getYaw()), MapCursor.Type.PLAYER, true));
         canvas.setCursors(cursors);
     }
 
-    private void addMarkers(MapCursorCollection cursors, Player player, String worldName, int centerX, int centerZ) {
+    private void addMarkers(MapCursorCollection cursors, Player player, String worldName, int centerX, int centerZ, int scale) {
         UUID id = player.getUniqueId();
         SpawnPointsStore.SpawnPoint spawn = spawns.get(SpawnPointsStore.MAIN_SPAWN_ID);
-        if (spawn != null) mark(cursors, spawn.world(), worldName, spawn.x(), spawn.z(), centerX, centerZ, MapCursor.Type.TARGET_POINT);
+        if (spawn != null) mark(cursors, spawn.world(), worldName, spawn.x(), spawn.z(), centerX, centerZ, scale, MapCursor.Type.TARGET_POINT);
         for (PlayerHomesStore.HomePoint home : homes.list(id).values()) {
-            mark(cursors, home.world(), worldName, home.x(), home.z(), centerX, centerZ, MapCursor.Type.BLUE_MARKER);
+            mark(cursors, home.world(), worldName, home.x(), home.z(), centerX, centerZ, scale, MapCursor.Type.BLUE_MARKER);
         }
         for (PlayerJourneyStore.Point point : journey.checkpoints(id).values()) {
-            mark(cursors, point.world(), worldName, point.x(), point.z(), centerX, centerZ, MapCursor.Type.RED_MARKER);
+            mark(cursors, point.world(), worldName, point.x(), point.z(), centerX, centerZ, scale, MapCursor.Type.RED_MARKER);
         }
         PlayerJourneyStore.Point death = journey.lastDeath(id);
-        if (death != null) mark(cursors, death.world(), worldName, death.x(), death.z(), centerX, centerZ, MapCursor.Type.TARGET_X);
+        if (death != null) mark(cursors, death.world(), worldName, death.x(), death.z(), centerX, centerZ, scale, MapCursor.Type.TARGET_X);
     }
 
     private static void mark(MapCursorCollection cursors, String pointWorld, String worldName,
-                             double x, double z, int centerX, int centerZ, MapCursor.Type type) {
+                             double x, double z, int centerX, int centerZ, int scale, MapCursor.Type type) {
         if (pointWorld == null || !pointWorld.equals(worldName)) return;
-        int cursorX = (int) Math.round((x - centerX) / BLOCKS_PER_PIXEL) * 2;
-        int cursorY = (int) Math.round((z - centerZ) / BLOCKS_PER_PIXEL) * 2;
+        int cursorX = (int) Math.round((x - centerX) / scale) * 2;
+        int cursorY = (int) Math.round((z - centerZ) / scale) * 2;
         if (cursorX < -127 || cursorX > 127 || cursorY < -127 || cursorY > 127) return;
         cursors.addCursor(new MapCursor((byte) cursorX, (byte) cursorY, (byte) 8, type, true));
     }

@@ -50,6 +50,29 @@ public final class SupabaseClient {
         this.http = HttpClient.newBuilder().connectTimeout(timeout).build();
     }
 
+    /** Uploads (or replaces) one object in a public storage bucket. Blocking: call from an async thread. */
+    public boolean uploadObject(String bucket, String path, byte[] data, String contentType) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(supabaseBaseUrl + "/storage/v1/object/" + bucket + "/" + path))
+                .timeout(Duration.ofSeconds(Math.max(20, timeout.toSeconds() * 3)))
+                .header("apikey", serviceRoleKey)
+                .header("Authorization", "Bearer " + serviceRoleKey)
+                .header("Content-Type", contentType)
+                .header("x-upsert", "true")
+                .header("cache-control", "max-age=60")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(data))
+                .build();
+            HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());
+            if (response.statusCode() / 100 == 2) return true;
+            LOG.warning("[Map] upload " + path + " failed: HTTP " + response.statusCode());
+        } catch (IOException | RuntimeException error) {
+            LOG.warning("[Map] upload " + path + " failed: " + error.getMessage());
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        return false;
+    }
+
     public ExecutorService executor() {
         return executor;
     }
