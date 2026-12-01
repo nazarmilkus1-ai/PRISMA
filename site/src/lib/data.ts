@@ -42,6 +42,14 @@ export async function getServerRole(){
   };
 }
 
+export async function getPpSummary():Promise<{balance:number;history:{delta:number;balance_after:number;kind:string;note:string;created_at:string}[]}|null>{
+  const db=await createSupabaseServerClient();
+  const{data,error}=await db.rpc(PARTICIPANT_RPC.pp);
+  if(error||!data||typeof data!=="object")return null;
+  const payload=data as any;
+  return{balance:Number(payload.balance||0),history:Array.isArray(payload.history)?payload.history:[]};
+}
+
 export async function getDashboardData(){
   const db=await createSupabaseServerClient();
   const{data,error}=await db.rpc(PARTICIPANT_RPC.dashboard);

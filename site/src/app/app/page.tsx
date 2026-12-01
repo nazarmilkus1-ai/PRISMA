@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatMinutes } from "@prisma-eco/shared";
 import { requireUser } from "@/lib/auth";
 import { getPublicModuleAvailability } from "@/lib/modules";
-import { getDashboardData, getParticipantCalendar, getPublicServerStatus, getPublicNews } from "@/lib/data";
+import { getDashboardData, getPpSummary, getParticipantCalendar, getPublicServerStatus, getPublicNews } from "@/lib/data";
 import {
   Badge,
   Card,
@@ -31,12 +31,13 @@ function applicationLabel(status: string) {
 
 export default async function AppHomePage() {
   const user = await requireUser();
-  const [dashboard, server, news, eventsRaw, enabledModules] = await Promise.all([
+  const [dashboard, server, news, eventsRaw, enabledModules, pp] = await Promise.all([
     getDashboardData(),
     getPublicServerStatus(),
     getPublicNews(4),
     getParticipantCalendar(),
     getPublicModuleAvailability(),
+    getPpSummary(),
   ]);
   const now = Date.now();
   const events = eventsRaw
@@ -75,6 +76,14 @@ export default async function AppHomePage() {
             <Metric label="Рейтинг" value={current.rating ?? 0} hint="текущий рейтинг" icon="bar-chart" />
             <Metric label="Уровень" value={current.level ?? 1} hint={(current.xp ?? 0) + " XP"} icon="activity" />
           </>
+        ) : null}
+        {(enabledModules as Record<string, boolean>).points && pp ? (
+          <Metric
+            label="PRISMA Points"
+            value={pp.balance + " PP"}
+            hint={pp.history[0] ? "последнее: " + (pp.history[0].delta > 0 ? "+" : "") + pp.history[0].delta + " PP" : "переводы: /pp в боте"}
+            icon="activity"
+          />
         ) : null}
         {enabledModules.clans ? (
           <Metric
