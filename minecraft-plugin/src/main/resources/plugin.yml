@@ -188,6 +188,11 @@ commands:
     usage: /pp [sell <предмет> [кол-во|all] | buy <товар>]
     aliases: [points, баланс]
     permission: prisma.command.menu
+  bank:
+    description: "PRISMA Bank: вклады под процент в PP"
+    usage: /bank [open <7|30> <сумма> | close <id>]
+    aliases: [банк]
+    permission: prisma.command.menu
   daily:
     description: "Ежедневная и недельная награда PRISMA Points"
     usage: /daily
