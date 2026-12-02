@@ -33,7 +33,7 @@ import java.util.UUID;
  * the same as when the command is typed.
  */
 public final class MainMenu implements Listener {
-    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY }
+    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP }
 
     private static final class Holder implements InventoryHolder {
         final Kind kind;
@@ -109,6 +109,44 @@ public final class MainMenu implements Listener {
         player.openInventory(inventory);
     }
 
+    private static final String[][] SHOP_CATEGORIES = {
+        {"effect", "Эффекты", "POTION"}, {"buff", "Баффы", "BLAZE_POWDER"}, {"enchant", "Уникальные чары", "ENCHANTED_BOOK"},
+        {"accessory", "Аксессуары", "GOLDEN_HELMET"}, {"other", "Иное", "SHULKER_BOX"}};
+
+    /** One shop section, built from the same catalog. */
+    public void openShop(Player player, com.google.gson.JsonObject catalog, String category) {
+        Holder holder = new Holder(Kind.SHOP);
+        String title = category;
+        for (String[] c : SHOP_CATEGORIES) if (c[0].equals(category)) title = c[1];
+        Inventory inventory = Bukkit.createInventory(holder, 36, Component.text("PRISMA · " + title, NamedTextColor.AQUA));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        long balance = catalog.has("balance") ? catalog.get("balance").getAsLong() : 0L;
+        put(holder, inventory, 4, Material.GOLD_INGOT, "Баланс: " + balance + " PP", NamedTextColor.GOLD, List.of(), "@noop", "@noop");
+        int slot = 10;
+        if (catalog.has("shop") && catalog.get("shop").isJsonArray()) {
+            for (com.google.gson.JsonElement element : catalog.getAsJsonArray("shop")) {
+                com.google.gson.JsonObject row = element.getAsJsonObject();
+                String rowCategory = row.has("category") && !row.get("category").isJsonNull() ? row.get("category").getAsString() : "effect";
+                if (!rowCategory.equals(category) || slot > 25) continue;
+                if (slot == 17) slot = 19;
+                Material icon = Material.POTION;
+                com.google.gson.JsonObject payload = row.has("payload") && row.get("payload").isJsonObject() ? row.getAsJsonObject("payload") : null;
+                if (payload != null && payload.has("material")) {
+                    Material m = Material.matchMaterial(payload.get("material").getAsString());
+                    if (m != null) icon = m;
+                }
+                String description = row.has("description") && !row.get("description").isJsonNull() ? row.get("description").getAsString() : "";
+                String sku = row.get("sku").getAsString();
+                put(holder, inventory, slot++, icon, row.get("title").getAsString(), NamedTextColor.AQUA, List.of(
+                    "§7" + description, "§7Цена: §f" + row.get("price").getAsInt() + " PP", "§aЛКМ§7 — купить"),
+                    "pp buy " + sku, "pp buy " + sku);
+            }
+        }
+        put(holder, inventory, 31, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "pp", "pp");
+        player.openInventory(inventory);
+    }
+
     /** Daily and weekly rewards screen, built from mc_daily_status. */
     public void openDaily(Player player, com.google.gson.JsonObject status) {
         Holder holder = new Holder(Kind.DAILY);
@@ -162,18 +200,10 @@ public final class MainMenu implements Listener {
                     "pp sell " + item + " all", "pp sell " + item + " 16");
             }
         }
-        int shopSlot = 19;
-        if (catalog.has("shop") && catalog.get("shop").isJsonArray()) {
-            for (com.google.gson.JsonElement element : catalog.getAsJsonArray("shop")) {
-                if (shopSlot > 25) break;
-                com.google.gson.JsonObject row = element.getAsJsonObject();
-                String sku = row.get("sku").getAsString();
-                String description = row.has("description") && !row.get("description").isJsonNull()
-                    ? row.get("description").getAsString() : "";
-                put(holder, inventory, shopSlot++, Material.POTION, row.get("title").getAsString(), NamedTextColor.AQUA, List.of(
-                    "§7" + description, "§7Цена: §f" + row.get("price").getAsInt() + " PP", "§aЛКМ§7 — купить"),
-                    "pp buy " + sku, "pp buy " + sku);
-            }
+        int categorySlot = 19;
+        for (String[] category : SHOP_CATEGORIES) {
+            put(holder, inventory, categorySlot++, Material.valueOf(category[2]), category[1], NamedTextColor.AQUA, List.of(
+                "§7Раздел магазина", "§aЛКМ§7 — открыть"), "pp shop " + category[0], "pp shop " + category[0]);
         }
         put(holder, inventory, 31, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
         player.openInventory(inventory);
