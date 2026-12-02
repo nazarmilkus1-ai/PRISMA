@@ -188,6 +188,16 @@ commands:
     usage: /pp [sell <предмет> [кол-во|all] | buy <товар>]
     aliases: [points, баланс]
     permission: prisma.command.menu
+  orders:
+    description: "Доска заказов: закажите предметы за PP или выполните чужой заказ"
+    usage: /orders [create <предмет> <кол-во> <цена>]
+    aliases: [доска, zakaz]
+    permission: prisma.command.menu
+  bounty:
+    description: "Охота за головами (только по согласию игрока)"
+    usage: /bounty [optin|optout|set <ник> <сумма>|cancel <id>]
+    aliases: [охота, hunt]
+    permission: prisma.command.menu
   bank:
     description: "PRISMA Bank: вклады под процент в PP"
     usage: /bank [open <7|30> <сумма> | close <id>]

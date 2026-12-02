@@ -11,6 +11,9 @@ import team.prisma.plugin.clans.VillageProtectionListener;
 import team.prisma.plugin.commands.ClanCommand;
 import team.prisma.plugin.commands.DiagnosticsCommand;
 import team.prisma.plugin.commands.BankCommand;
+import team.prisma.plugin.commands.BountyCommand;
+import team.prisma.plugin.commands.OrdersCommand;
+import team.prisma.plugin.listeners.BountyListener;
 import team.prisma.plugin.commands.PointsCommand;
 import team.prisma.plugin.commands.VillageCommand;
 import team.prisma.plugin.config.PluginConfig;
@@ -235,6 +238,19 @@ public final class PrismaPlugin extends JavaPlugin {
             bankCmd.setExecutor(bankCommand);
             bankCmd.setTabCompleter(bankCommand);
         }
+        var ordersCmd = getCommand("orders");
+        if (ordersCmd != null) {
+            OrdersCommand ordersCommand = new OrdersCommand(this, supabase, cache, mainMenu);
+            ordersCmd.setExecutor(ordersCommand);
+            ordersCmd.setTabCompleter(ordersCommand);
+        }
+        var bountyCmd = getCommand("bounty");
+        if (bountyCmd != null) {
+            BountyCommand bountyCommand = new BountyCommand(this, supabase, cache, mainMenu);
+            bountyCmd.setExecutor(bountyCommand);
+            bountyCmd.setTabCompleter(bountyCommand);
+        }
+        getServer().getPluginManager().registerEvents(new BountyListener(this, supabase, cache), this);
         var mapCmd = getCommand("worldmap");
         if (mapCmd != null) mapCmd.setExecutor(new MapCommand(exploreMaps));
 

@@ -34,6 +34,16 @@ public final class RpcNames {
     public static final String MC_PP_SELL = "mc_pp_sell";
     public static final String MC_PP_BUY = "mc_pp_buy";
     public static final String MC_PP_REFUND = "mc_pp_refund";
+    public static final String MC_ORDER_CREATE = "mc_order_create";
+    public static final String MC_ORDER_LIST = "mc_order_list";
+    public static final String MC_ORDER_FULFILL = "mc_order_fulfill";
+    public static final String MC_ORDER_COLLECT = "mc_order_collect";
+    public static final String MC_ORDER_CANCEL = "mc_order_cancel";
+    public static final String MC_BOUNTY_OPTIN = "mc_bounty_optin";
+    public static final String MC_BOUNTY_PLACE = "mc_bounty_place";
+    public static final String MC_BOUNTY_LIST = "mc_bounty_list";
+    public static final String MC_BOUNTY_CANCEL = "mc_bounty_cancel";
+    public static final String MC_BOUNTY_CLAIM = "mc_bounty_claim";
     public static final String MC_BANK_STATUS = "mc_bank_status";
     public static final String MC_BANK_OPEN = "mc_bank_open";
     public static final String MC_BANK_CLOSE = "mc_bank_close";
