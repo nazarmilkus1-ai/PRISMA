@@ -188,6 +188,11 @@ commands:
     usage: /pp [sell <предмет> [кол-во|all] | buy <товар>]
     aliases: [points, баланс]
     permission: prisma.command.menu
+  daily:
+    description: "Ежедневная и недельная награда PRISMA Points"
+    usage: /daily
+    aliases: [награда, rewards]
+    permission: prisma.command.menu
   worldmap:
     description: "Личная карта мира: только места, где вы были, и ваши точки"
     usage: /worldmap [zoom [4|8|16|32|64|128]]

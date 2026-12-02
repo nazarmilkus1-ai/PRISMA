@@ -32,7 +32,9 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
         "DAILY_CAP", "Дневной лимит на этот предмет исчерпан.",
         "TOO_FEW", "Слишком мало предметов — за них не набирается и 1 PP.",
         "INSUFFICIENT_PP", "Не хватает PP.",
-        "ITEM_NOT_FOUND", "Такого товара нет."
+        "ITEM_NOT_FOUND", "Такого товара нет.",
+        "ALREADY_CLAIMED", "Эта награда уже получена. Приходите позже.",
+        "NOT_ENOUGH_DAYS", "Для недельной награды нужно забрать дневную минимум 4 раза за неделю."
     );
 
     private final Plugin plugin;
@@ -58,7 +60,9 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
             player.sendMessage("§cПрофиль ещё не синхронизирован. Перезайдите на сервер.");
             return true;
         }
-        String sub = args.length == 0 ? "menu" : args[0].toLowerCase();
+        String sub = args.length == 0
+            ? (label.equalsIgnoreCase("daily") || label.equalsIgnoreCase("награда") ? "daily" : "menu")
+            : args[0].toLowerCase();
         switch (sub) {
             case "sell", "продать" -> {
                 if (args.length < 2) {
@@ -74,6 +78,8 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
                 }
                 buy(player, userId, args[1]);
             }
+            case "daily", "награда" -> openDaily(player, userId);
+            case "claim" -> claim(player, userId, args.length > 1 && args[1].equalsIgnoreCase("weekly") ? "weekly" : "daily");
             default -> openMenu(player, userId);
         }
         return true;
@@ -88,6 +94,45 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
                 return;
             }
             menu.openPoints(player, result);
+        });
+    }
+
+    private void openDaily(Player player, String userId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("p_user_id", userId);
+        call(player, RpcNames.MC_DAILY_STATUS, body, result -> {
+            if (!bool(result, "success")) {
+                player.sendMessage("§c" + message(result));
+                return;
+            }
+            menu.openDaily(player, result);
+        });
+    }
+
+    private void claim(Player player, String userId, String kind) {
+        JsonObject body = new JsonObject();
+        body.addProperty("p_user_id", userId);
+        body.addProperty("p_kind", kind);
+        call(player, RpcNames.MC_DAILY_CLAIM, body, result -> {
+            if (!bool(result, "success")) {
+                player.sendMessage("§c" + message(result));
+                return;
+            }
+            StringBuilder extra = new StringBuilder();
+            if (result.has("items") && result.get("items").isJsonArray()) {
+                for (com.google.gson.JsonElement element : result.getAsJsonArray("items")) {
+                    JsonObject row = element.getAsJsonObject();
+                    Material material = Material.matchMaterial(row.get("material").getAsString());
+                    if (material == null) continue;
+                    int amount = Math.max(1, Math.min(64, row.get("amount").getAsInt()));
+                    give(player, material, amount);
+                    extra.append(" §7+ §f").append(amount).append(" ").append(material.name().toLowerCase().replace('_', ' '));
+                }
+            }
+            String streak = result.has("streak") ? " §7Серия: §f" + result.get("streak").getAsInt() + " дн." : "";
+            player.sendMessage("§aНаграда получена: §f+" + result.get("paid").getAsLong() + " PP" + extra
+                + "§a. Баланс: §f" + result.get("balance").getAsLong() + " PP." + streak);
+            openDaily(player, userId);
         });
     }
 
@@ -247,7 +292,7 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("sell", "buy");
+        if (args.length == 1) return List.of("sell", "buy", "daily", "claim");
         return List.of();
     }
 }

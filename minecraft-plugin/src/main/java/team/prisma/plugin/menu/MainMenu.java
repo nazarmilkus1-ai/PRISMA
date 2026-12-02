@@ -33,7 +33,7 @@ import java.util.UUID;
  * the same as when the command is typed.
  */
 public final class MainMenu implements Listener {
-    private enum Kind { MAIN, CHECKPOINTS, POINTS }
+    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY }
 
     private static final class Holder implements InventoryHolder {
         final Kind kind;
@@ -104,6 +104,37 @@ public final class MainMenu implements Listener {
             "§7Правила, связь с администрацией"), "help", "help");
         put(holder, inventory, 4, Material.GOLD_INGOT, "PRISMA Points", NamedTextColor.GOLD, List.of(
             "§7Баланс, продажа ресурсов и магазин", "§aЛКМ§7 — открыть"), "pp", "pp");
+        put(holder, inventory, 6, Material.CHEST_MINECART, "Награды", NamedTextColor.GREEN, List.of(
+            "§7Ежедневная и недельная награда", "§aЛКМ§7 — открыть"), "daily", "daily");
+        player.openInventory(inventory);
+    }
+
+    /** Daily and weekly rewards screen, built from mc_daily_status. */
+    public void openDaily(Player player, com.google.gson.JsonObject status) {
+        Holder holder = new Holder(Kind.DAILY);
+        Inventory inventory = Bukkit.createInventory(holder, 27, Component.text("PRISMA · награды", NamedTextColor.GREEN));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        boolean daily = status.get("daily_available").getAsBoolean();
+        boolean weekly = status.get("weekly_available").getAsBoolean();
+        int streak = status.get("streak").getAsInt();
+        int weekDays = status.get("week_days").getAsInt();
+        int needed = status.get("weekly_needed").getAsInt();
+        put(holder, inventory, 4, Material.GOLD_INGOT, "Баланс: " + status.get("balance").getAsLong() + " PP", NamedTextColor.GOLD,
+            List.of("§7Серия дней: §f" + streak), "@back", "@back");
+        put(holder, inventory, 11, daily ? Material.EMERALD : Material.GRAY_DYE,
+            daily ? "Забрать дневную награду" : "Дневная награда получена", daily ? NamedTextColor.GREEN : NamedTextColor.GRAY,
+            List.of("§7Сегодня: §f+" + status.get("daily_reward").getAsInt() + " PP"
+                    + (status.get("daily_item").getAsBoolean() ? " §7+ еда" : ""),
+                "§7Чем длиннее серия, тем больше (до 8 PP)", daily ? "§aЛКМ§7 — забрать" : "§7Приходите завтра"),
+            daily ? "pp claim daily" : "@noop", daily ? "pp claim daily" : "@noop");
+        put(holder, inventory, 15, weekly ? Material.DIAMOND : Material.GRAY_DYE,
+            weekly ? "Забрать недельную награду" : "Недельная награда", weekly ? NamedTextColor.AQUA : NamedTextColor.GRAY,
+            List.of("§7Дней на этой неделе: §f" + weekDays + "§7/" + needed,
+                "§7Награда: §f+" + status.get("weekly_reward").getAsInt() + " PP §7+ пузырьки опыта",
+                weekly ? "§aЛКМ§7 — забрать" : "§7Нужно " + needed + " дневных награды за неделю"),
+            weekly ? "pp claim weekly" : "@noop", weekly ? "pp claim weekly" : "@noop");
+        put(holder, inventory, 22, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
         player.openInventory(inventory);
     }
 
@@ -231,6 +262,7 @@ public final class MainMenu implements Listener {
         switch (action) {
             case "@checkpoints" -> openCheckpoints(player);
             case "@back" -> open(player);
+            case "@noop" -> { }
             case "@checkpoint-here" -> {
                 player.closeInventory();
                 Map<String, PlayerJourneyStore.Point> taken = journey.checkpoints(player.getUniqueId());
