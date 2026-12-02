@@ -76,6 +76,9 @@ export const PARTICIPANT_RPC = {
   application: "participant_get_application",
   notifications: "participant_get_notifications",
   pp: "participant_get_pp",
+  bankStatus: "participant_bank_status",
+  bankOpen: "participant_bank_open",
+  bankClose: "participant_bank_close",
 } as const;
 
 export type ParticipantApplication = Omit<Application, "user_id">;

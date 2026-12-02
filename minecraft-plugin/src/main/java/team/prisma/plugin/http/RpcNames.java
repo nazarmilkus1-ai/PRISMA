@@ -34,6 +34,9 @@ public final class RpcNames {
     public static final String MC_PP_SELL = "mc_pp_sell";
     public static final String MC_PP_BUY = "mc_pp_buy";
     public static final String MC_PP_REFUND = "mc_pp_refund";
+    public static final String MC_BANK_STATUS = "mc_bank_status";
+    public static final String MC_BANK_OPEN = "mc_bank_open";
+    public static final String MC_BANK_CLOSE = "mc_bank_close";
     public static final String MC_DAILY_STATUS = "mc_daily_status";
     public static final String MC_DAILY_CLAIM = "mc_daily_claim";
 

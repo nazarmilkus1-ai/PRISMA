@@ -22,6 +22,7 @@ const GROUPS: Group[] = [
     items: [
       { href: "/app/server", label: "Сервер", icon: "server", moduleId: "minecraft" },
       { href: "/app/map", label: "Карта", icon: "map", moduleId: "map" },
+      { href: "/app/bank", label: "Банк PP", icon: "activity", moduleId: "points" },
       { href: "/app/minecraft", label: "Моя статистика", icon: "activity", moduleId: "minecraft" },
       { href: "/app/commands", label: "Команди PRISMA", icon: "wiki", moduleId: "minecraft" },
       { href: "/app/history", label: "Аналитика", icon: "activity", moduleId: "analytics" },

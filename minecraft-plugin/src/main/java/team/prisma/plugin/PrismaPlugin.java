@@ -10,6 +10,7 @@ import team.prisma.plugin.clans.VillageManager;
 import team.prisma.plugin.clans.VillageProtectionListener;
 import team.prisma.plugin.commands.ClanCommand;
 import team.prisma.plugin.commands.DiagnosticsCommand;
+import team.prisma.plugin.commands.BankCommand;
 import team.prisma.plugin.commands.PointsCommand;
 import team.prisma.plugin.commands.VillageCommand;
 import team.prisma.plugin.config.PluginConfig;
@@ -227,6 +228,12 @@ public final class PrismaPlugin extends JavaPlugin {
                 dailyCmd.setExecutor(pointsCommand);
                 dailyCmd.setTabCompleter(pointsCommand);
             }
+        }
+        var bankCmd = getCommand("bank");
+        if (bankCmd != null) {
+            BankCommand bankCommand = new BankCommand(this, supabase, cache, mainMenu);
+            bankCmd.setExecutor(bankCommand);
+            bankCmd.setTabCompleter(bankCommand);
         }
         var mapCmd = getCommand("worldmap");
         if (mapCmd != null) mapCmd.setExecutor(new MapCommand(exploreMaps));

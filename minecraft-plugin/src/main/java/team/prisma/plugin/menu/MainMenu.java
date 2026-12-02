@@ -33,7 +33,7 @@ import java.util.UUID;
  * the same as when the command is typed.
  */
 public final class MainMenu implements Listener {
-    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP }
+    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK }
 
     private static final class Holder implements InventoryHolder {
         final Kind kind;
@@ -104,8 +104,51 @@ public final class MainMenu implements Listener {
             "§7Правила, связь с администрацией"), "help", "help");
         put(holder, inventory, 4, Material.GOLD_INGOT, "PRISMA Points", NamedTextColor.GOLD, List.of(
             "§7Баланс, продажа ресурсов и магазин", "§aЛКМ§7 — открыть"), "pp", "pp");
+        put(holder, inventory, 2, Material.GOLD_BLOCK, "Банк", NamedTextColor.YELLOW, List.of(
+            "§7Вклады под процент", "§aЛКМ§7 — открыть"), "bank", "bank");
         put(holder, inventory, 6, Material.CHEST_MINECART, "Награды", NamedTextColor.GREEN, List.of(
             "§7Ежедневная и недельная награда", "§aЛКМ§7 — открыть"), "daily", "daily");
+        player.openInventory(inventory);
+    }
+
+    /** The bank screen: balance, fund, deposit plans with preset amounts and open deposits. */
+    public void openBank(Player player, com.google.gson.JsonObject status) {
+        Holder holder = new Holder(Kind.BANK);
+        Inventory inventory = Bukkit.createInventory(holder, 36, Component.text("PRISMA · банк", NamedTextColor.YELLOW));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        put(holder, inventory, 4, Material.GOLD_INGOT, "Баланс: " + status.get("balance").getAsLong() + " PP", NamedTextColor.GOLD, List.of(
+            "§7Фонд банка: §f" + status.get("pool").getAsLong() + " PP",
+            "§7Проценты платятся из фонда, он пополняется покупками и комиссиями",
+            "§7Во вкладах: §f" + status.get("open_total").getAsLong() + "§7/" + status.get("max_total").getAsLong() + " PP"),
+            "@noop", "@noop");
+        int row = 10;
+        for (com.google.gson.JsonElement planElement : status.getAsJsonArray("plans")) {
+            com.google.gson.JsonObject plan = planElement.getAsJsonObject();
+            int days = plan.get("days").getAsInt();
+            put(holder, inventory, row, Material.CLOCK, days + " дней · " + plan.get("rate").getAsInt() + "%", NamedTextColor.AQUA, List.of(
+                "§7Выберите сумму справа", "§7Комиссия §f" + status.get("fee_pct").getAsInt() + "%§7 при открытии"), "@noop", "@noop");
+            int[] amounts = {50, 100, 250, 500};
+            for (int i = 0; i < amounts.length; i++) {
+                put(holder, inventory, row + 1 + i, Material.GOLD_NUGGET, amounts[i] + " PP", NamedTextColor.YELLOW, List.of(
+                    "§aЛКМ§7 — открыть вклад на " + days + " дн."), "bank open " + days + " " + amounts[i], "bank open " + days + " " + amounts[i]);
+            }
+            row += 9;
+        }
+        int slot = 15;
+        for (com.google.gson.JsonElement depositElement : status.getAsJsonArray("deposits")) {
+            com.google.gson.JsonObject dep = depositElement.getAsJsonObject();
+            if (slot > 17) break;
+            boolean matured = dep.get("matured").getAsBoolean();
+            put(holder, inventory, slot++, matured ? Material.EMERALD : Material.GRAY_DYE,
+                "Вклад " + dep.get("principal").getAsLong() + " PP · " + dep.get("days").getAsInt() + " дн.",
+                matured ? NamedTextColor.GREEN : NamedTextColor.GRAY, List.of(
+                    "§7Проценты: §f+" + dep.get("interest").getAsLong() + " PP",
+                    matured ? "§aЛКМ§7 — забрать с процентами" : "§7До срока: §f" + dep.get("matures_at").getAsString().substring(0, 10),
+                    matured ? "" : "§cЛКМ§7 — снять досрочно (штраф " + status.get("penalty_pct").getAsInt() + "%, без процентов)"),
+                "bank close " + dep.get("id").getAsString(), "bank close " + dep.get("id").getAsString());
+        }
+        put(holder, inventory, 31, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
         player.openInventory(inventory);
     }
 
