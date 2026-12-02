@@ -33,7 +33,7 @@ import java.util.UUID;
  * the same as when the command is typed.
  */
 public final class MainMenu implements Listener {
-    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK, ORDERS, BOUNTY }
+    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK, ORDERS, BOUNTY, STORY }
 
     private static final class Holder implements InventoryHolder {
         final Kind kind;
@@ -104,6 +104,8 @@ public final class MainMenu implements Listener {
             "§7Правила, связь с администрацией"), "help", "help");
         put(holder, inventory, 4, Material.GOLD_INGOT, "PRISMA Points", NamedTextColor.GOLD, List.of(
             "§7Баланс, продажа ресурсов и магазин", "§aЛКМ§7 — открыть"), "pp", "pp");
+        put(holder, inventory, 3, Material.ENCHANTED_BOOK, "Сюжет и задания", NamedTextColor.LIGHT_PURPLE, List.of(
+            "§7История Призмы, недельные контракты и события", "§aЛКМ§7 — открыть"), "story", "story");
         put(holder, inventory, 0, Material.WRITABLE_BOOK, "Доска заказов", NamedTextColor.GREEN, List.of(
             "§7Закажите предметы за PP или выполните чужой заказ", "§aЛКМ§7 — открыть"), "orders", "orders");
         put(holder, inventory, 8, Material.SKELETON_SKULL, "Охота за головами", NamedTextColor.RED, List.of(
@@ -153,6 +155,72 @@ public final class MainMenu implements Listener {
                 "bank close " + dep.get("id").getAsString(), "bank close " + dep.get("id").getAsString());
         }
         put(holder, inventory, 31, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
+        player.openInventory(inventory);
+    }
+
+    private static List<String> wrap(String text, String prefix) {
+        List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (line.length() + word.length() > 38) {
+                lines.add(prefix + line);
+                line.setLength(0);
+            }
+            if (line.length() > 0) line.append(' ');
+            line.append(word);
+        }
+        if (line.length() > 0) lines.add(prefix + line);
+        return lines;
+    }
+
+    /** Story chapter, weekly contracts and seasonal events from one status payload. */
+    public void openStory(Player player, com.google.gson.JsonObject data) {
+        Holder holder = new Holder(Kind.STORY);
+        Inventory inventory = Bukkit.createInventory(holder, 54, Component.text("PRISMA · сюжет и задания", NamedTextColor.LIGHT_PURPLE));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        int chapter = data.get("chapter").getAsInt();
+        put(holder, inventory, 4, Material.ENCHANTED_BOOK, data.get("finished").getAsBoolean() ? "Сюжет пройден" : "Глава " + chapter,
+            NamedTextColor.LIGHT_PURPLE, List.of(
+                "§7Нижний мир: " + (data.get("nether").getAsBoolean() ? "§aоткрыт" : "§cзакрыт §7(глава 4)"),
+                "§7Край: " + (data.get("end").getAsBoolean() ? "§aоткрыт" : "§cзакрыт §7(глава 6)")), "@noop", "@noop");
+        int storySlot = 10, contractSlot = 19, seasonSlot = 28;
+        for (com.google.gson.JsonElement element : data.getAsJsonArray("quests")) {
+            com.google.gson.JsonObject q = element.getAsJsonObject();
+            String scope = q.get("scope").getAsString();
+            String kind = q.get("kind").getAsString();
+            boolean completed = q.get("completed").getAsBoolean();
+            boolean claimed = q.get("claimed").getAsBoolean();
+            int progress = q.get("progress").getAsInt();
+            int amount = q.get("amount").getAsInt();
+            Material icon = claimed ? Material.LIME_DYE : completed ? Material.EMERALD : switch (kind) {
+                case "kill" -> Material.IRON_SWORD;
+                case "mine" -> Material.IRON_PICKAXE;
+                case "deliver" -> Material.CHEST;
+                default -> Material.COMPASS;
+            };
+            List<String> lore = new java.util.ArrayList<>(wrap(q.get("description").getAsString(), "§7"));
+            lore.add("§7Прогресс: §f" + progress + "§7/" + amount);
+            String reward = "§7Награда: §f" + q.get("reward_pp").getAsInt() + " PP";
+            if (!q.get("reward_item").isJsonNull()) {
+                reward += " §7+ §f" + q.get("reward_item_amount").getAsInt() + " " + q.get("reward_item").getAsString().toLowerCase().replace('_', ' ');
+            }
+            lore.add(reward);
+            String id = q.get("id").getAsString();
+            String command = "@noop";
+            if (claimed) lore.add("§8Награда получена");
+            else if (completed) { lore.add("§aЛКМ§7 — забрать награду"); command = "story claim " + id; }
+            else if (kind.equals("deliver")) { lore.add("§aЛКМ§7 — сдать предметы из инвентаря"); command = "story deliver " + id; }
+            int slot;
+            if (scope.equals("story")) slot = storySlot++;
+            else if (scope.equals("contract")) slot = contractSlot++;
+            else slot = seasonSlot++;
+            if (slot > 43) continue;
+            String prefix = scope.equals("contract") ? "Контракт: " : scope.equals("season") ? "Событие: " : "";
+            put(holder, inventory, slot, icon, prefix + q.get("title").getAsString(),
+                claimed ? NamedTextColor.GRAY : completed ? NamedTextColor.GREEN : NamedTextColor.YELLOW, lore, command, command);
+        }
+        put(holder, inventory, 49, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
         player.openInventory(inventory);
     }
 
