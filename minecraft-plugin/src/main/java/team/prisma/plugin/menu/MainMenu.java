@@ -33,7 +33,7 @@ import java.util.UUID;
  * the same as when the command is typed.
  */
 public final class MainMenu implements Listener {
-    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK }
+    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK, ORDERS, BOUNTY }
 
     private static final class Holder implements InventoryHolder {
         final Kind kind;
@@ -104,6 +104,10 @@ public final class MainMenu implements Listener {
             "§7Правила, связь с администрацией"), "help", "help");
         put(holder, inventory, 4, Material.GOLD_INGOT, "PRISMA Points", NamedTextColor.GOLD, List.of(
             "§7Баланс, продажа ресурсов и магазин", "§aЛКМ§7 — открыть"), "pp", "pp");
+        put(holder, inventory, 0, Material.WRITABLE_BOOK, "Доска заказов", NamedTextColor.GREEN, List.of(
+            "§7Закажите предметы за PP или выполните чужой заказ", "§aЛКМ§7 — открыть"), "orders", "orders");
+        put(holder, inventory, 8, Material.SKELETON_SKULL, "Охота за головами", NamedTextColor.RED, List.of(
+            "§7Только для тех, кто сам согласился на охоту", "§aЛКМ§7 — открыть"), "bounty", "bounty");
         put(holder, inventory, 2, Material.GOLD_BLOCK, "Банк", NamedTextColor.YELLOW, List.of(
             "§7Вклады под процент", "§aЛКМ§7 — открыть"), "bank", "bank");
         put(holder, inventory, 6, Material.CHEST_MINECART, "Награды", NamedTextColor.GREEN, List.of(
@@ -149,6 +153,76 @@ public final class MainMenu implements Listener {
                 "bank close " + dep.get("id").getAsString(), "bank close " + dep.get("id").getAsString());
         }
         put(holder, inventory, 31, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
+        player.openInventory(inventory);
+    }
+
+    /** Order board: other players' open orders (click to fulfil) and my own (cancel or collect). */
+    public void openOrders(Player player, com.google.gson.JsonObject data) {
+        Holder holder = new Holder(Kind.ORDERS);
+        Inventory inventory = Bukkit.createInventory(holder, 45, Component.text("PRISMA · доска заказов", NamedTextColor.GREEN));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        put(holder, inventory, 4, Material.GOLD_INGOT, "Баланс: " + data.get("balance").getAsLong() + " PP", NamedTextColor.GOLD, List.of(
+            "§7Заказ создаёт команда:", "§f/orders create <предмет> <кол-во> <цена>", "§7PP удерживаются, пока заказ не выполнен"), "@noop", "@noop");
+        int slot = 9;
+        for (com.google.gson.JsonElement element : data.getAsJsonArray("others")) {
+            com.google.gson.JsonObject row = element.getAsJsonObject();
+            Material icon = Material.matchMaterial(row.get("material").getAsString());
+            put(holder, inventory, slot++, icon == null ? Material.PAPER : icon,
+                row.get("qty").getAsInt() + " × " + row.get("material").getAsString().toLowerCase().replace('_', ' '), NamedTextColor.AQUA, List.of(
+                    "§7Заказчик: §f" + row.get("poster").getAsString(),
+                    "§7Награда: §f" + row.get("price").getAsLong() + " PP §7(−5% комиссия)",
+                    "§aЛКМ§7 — отдать предметы и получить PP"),
+                "orders fulfill " + row.get("id").getAsString(), "orders fulfill " + row.get("id").getAsString());
+        }
+        slot = 27;
+        for (com.google.gson.JsonElement element : data.getAsJsonArray("mine")) {
+            com.google.gson.JsonObject row = element.getAsJsonObject();
+            boolean filled = row.get("status").getAsString().equals("filled");
+            Material icon = Material.matchMaterial(row.get("material").getAsString());
+            String id = row.get("id").getAsString();
+            put(holder, inventory, slot++, icon == null ? Material.PAPER : icon,
+                "Мой заказ: " + row.get("qty").getAsInt() + " × " + row.get("material").getAsString().toLowerCase().replace('_', ' '),
+                filled ? NamedTextColor.GREEN : NamedTextColor.YELLOW, List.of(
+                    "§7Цена: §f" + row.get("price").getAsLong() + " PP",
+                    filled ? "§aВыполнен! §7ЛКМ — забрать предметы" : "§7Ждёт исполнителя", filled ? "" : "§cЛКМ§7 — отменить и вернуть PP"),
+                filled ? "orders collect " + id : "orders cancel " + id, filled ? "orders collect " + id : "orders cancel " + id);
+        }
+        put(holder, inventory, 40, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
+        player.openInventory(inventory);
+    }
+
+    /** Bounty board plus the opt-in switch. Nobody becomes a target without choosing to. */
+    public void openBounties(Player player, com.google.gson.JsonObject data) {
+        Holder holder = new Holder(Kind.BOUNTY);
+        Inventory inventory = Bukkit.createInventory(holder, 36, Component.text("PRISMA · охота", NamedTextColor.RED));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        boolean optedIn = data.get("opted_in").getAsBoolean();
+        put(holder, inventory, 4, Material.GOLD_INGOT, "Баланс: " + data.get("balance").getAsLong() + " PP", NamedTextColor.GOLD, List.of(
+            "§7Награда: §f/bounty set <ник> <50–5000>", "§7Нужно согласие цели; 10% с выплаты идёт в фонд банка"), "@noop", "@noop");
+        int slot = 10;
+        for (com.google.gson.JsonElement element : data.getAsJsonArray("targets")) {
+            if (slot > 25) break;
+            if (slot == 17) slot = 19;
+            com.google.gson.JsonObject row = element.getAsJsonObject();
+            put(holder, inventory, slot++, Material.PLAYER_HEAD, row.get("nickname").getAsString(), NamedTextColor.RED, List.of(
+                "§7Награда за голову: §f" + row.get("total").getAsLong() + " PP", "§7Наград: §f" + row.get("n").getAsInt()), "@noop", "@noop");
+        }
+        slot = 28;
+        for (com.google.gson.JsonElement element : data.getAsJsonArray("mine")) {
+            com.google.gson.JsonObject row = element.getAsJsonObject();
+            String id = row.get("id").getAsString();
+            put(holder, inventory, slot++, Material.PAPER, "Моя награда: " + row.get("nickname").getAsString(), NamedTextColor.YELLOW, List.of(
+                "§7" + row.get("amount").getAsLong() + " PP", "§cЛКМ§7 — отозвать (удерживается 20%)"),
+                "bounty cancel " + id, "bounty cancel " + id);
+        }
+        put(holder, inventory, 31, optedIn ? Material.RED_DYE : Material.LIME_DYE,
+            optedIn ? "Вы участвуете в охоте" : "Вы не участвуете в охоте", optedIn ? NamedTextColor.RED : NamedTextColor.GREEN, List.of(
+                optedIn ? "§7За вашу голову можно назначить награду" : "§7За вас никто не может назначить награду",
+                optedIn ? "§aЛКМ§7 — выйти (если нет наград)" : "§aЛКМ§7 — вступить в охоту"),
+            optedIn ? "bounty optout" : "bounty optin", optedIn ? "bounty optout" : "bounty optin");
+        put(holder, inventory, 35, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
         player.openInventory(inventory);
     }
 
