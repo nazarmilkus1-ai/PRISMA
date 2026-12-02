@@ -48,6 +48,8 @@ public final class RpcNames {
     public static final String MC_STORY_PROGRESS = "mc_story_progress";
     public static final String MC_STORY_DELIVER = "mc_story_deliver";
     public static final String MC_STORY_CLAIM = "mc_story_claim";
+    public static final String MC_MARKET_STATUS = "mc_market_status";
+    public static final String MC_MARKET_TRADE = "mc_market_trade";
     public static final String MC_BANK_STATUS = "mc_bank_status";
     public static final String MC_BANK_OPEN = "mc_bank_open";
     public static final String MC_BANK_CLOSE = "mc_bank_close";
