@@ -11,6 +11,8 @@ import team.prisma.plugin.clans.VillageProtectionListener;
 import team.prisma.plugin.commands.ClanCommand;
 import team.prisma.plugin.commands.DiagnosticsCommand;
 import team.prisma.plugin.commands.BankCommand;
+import team.prisma.plugin.commands.StoryCommand;
+import team.prisma.plugin.story.StoryManager;
 import team.prisma.plugin.commands.BountyCommand;
 import team.prisma.plugin.commands.OrdersCommand;
 import team.prisma.plugin.listeners.BountyListener;
@@ -74,6 +76,7 @@ public final class PrismaPlugin extends JavaPlugin {
     private GraveListener graveListener;
     private LandStore landStore;
     private WorldTileMapper tileMapper;
+    private StoryManager storyManager;
 
     @Override
     public void onEnable() {
@@ -238,6 +241,11 @@ public final class PrismaPlugin extends JavaPlugin {
             bankCmd.setExecutor(bankCommand);
             bankCmd.setTabCompleter(bankCommand);
         }
+        storyManager = new StoryManager(this, supabase, cache);
+        getServer().getPluginManager().registerEvents(storyManager, this);
+        storyManager.start();
+        var storyCmd = getCommand("story");
+        if (storyCmd != null) storyCmd.setExecutor(new StoryCommand(this, supabase, cache, mainMenu, storyManager));
         var ordersCmd = getCommand("orders");
         if (ordersCmd != null) {
             OrdersCommand ordersCommand = new OrdersCommand(this, supabase, cache, mainMenu);
@@ -374,6 +382,7 @@ public final class PrismaPlugin extends JavaPlugin {
         if (playerHomes != null) playerHomes.close();
         if (landStore != null) landStore.close();
         if (tileMapper != null) tileMapper.stop();
+        if (storyManager != null) storyManager.stop();
         if (spawnPoints != null) spawnPoints.close();
         if (journeyStore != null) journeyStore.close();
         if (supabase != null) supabase.shutdown();

@@ -188,6 +188,11 @@ commands:
     usage: /pp [sell <предмет> [кол-во|all] | buy <товар>]
     aliases: [points, баланс]
     permission: prisma.command.menu
+  story:
+    description: "Сюжет PRISMA, недельные контракты и сезонные события"
+    usage: /story
+    aliases: [сюжет, quests, задания]
+    permission: prisma.command.menu
   orders:
     description: "Доска заказов: закажите предметы за PP или выполните чужой заказ"
     usage: /orders [create <предмет> <кол-во> <цена>]

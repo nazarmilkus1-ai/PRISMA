@@ -44,6 +44,10 @@ public final class RpcNames {
     public static final String MC_BOUNTY_LIST = "mc_bounty_list";
     public static final String MC_BOUNTY_CANCEL = "mc_bounty_cancel";
     public static final String MC_BOUNTY_CLAIM = "mc_bounty_claim";
+    public static final String MC_STORY_STATUS = "mc_story_status";
+    public static final String MC_STORY_PROGRESS = "mc_story_progress";
+    public static final String MC_STORY_DELIVER = "mc_story_deliver";
+    public static final String MC_STORY_CLAIM = "mc_story_claim";
     public static final String MC_BANK_STATUS = "mc_bank_status";
     public static final String MC_BANK_OPEN = "mc_bank_open";
     public static final String MC_BANK_CLOSE = "mc_bank_close";
