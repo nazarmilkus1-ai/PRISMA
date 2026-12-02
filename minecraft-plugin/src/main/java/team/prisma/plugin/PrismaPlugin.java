@@ -11,6 +11,7 @@ import team.prisma.plugin.clans.VillageProtectionListener;
 import team.prisma.plugin.commands.ClanCommand;
 import team.prisma.plugin.commands.DiagnosticsCommand;
 import team.prisma.plugin.commands.BankCommand;
+import team.prisma.plugin.commands.MarketCommand;
 import team.prisma.plugin.commands.StoryCommand;
 import team.prisma.plugin.story.StoryManager;
 import team.prisma.plugin.commands.BountyCommand;
@@ -244,6 +245,12 @@ public final class PrismaPlugin extends JavaPlugin {
         storyManager = new StoryManager(this, supabase, cache);
         getServer().getPluginManager().registerEvents(storyManager, this);
         storyManager.start();
+        var marketCmd = getCommand("market");
+        if (marketCmd != null) {
+            MarketCommand marketCommand = new MarketCommand(this, supabase, cache, mainMenu);
+            marketCmd.setExecutor(marketCommand);
+            marketCmd.setTabCompleter(marketCommand);
+        }
         var storyCmd = getCommand("story");
         if (storyCmd != null) storyCmd.setExecutor(new StoryCommand(this, supabase, cache, mainMenu, storyManager));
         var ordersCmd = getCommand("orders");

@@ -33,7 +33,7 @@ import java.util.UUID;
  * the same as when the command is typed.
  */
 public final class MainMenu implements Listener {
-    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK, ORDERS, BOUNTY, STORY }
+    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK, ORDERS, BOUNTY, STORY, MARKET }
 
     private static final class Holder implements InventoryHolder {
         final Kind kind;
@@ -104,6 +104,8 @@ public final class MainMenu implements Listener {
             "§7Правила, связь с администрацией"), "help", "help");
         put(holder, inventory, 4, Material.GOLD_INGOT, "PRISMA Points", NamedTextColor.GOLD, List.of(
             "§7Баланс, продажа ресурсов и магазин", "§aЛКМ§7 — открыть"), "pp", "pp");
+        put(holder, inventory, 5, Material.AMETHYST_CLUSTER, "Биржа", NamedTextColor.LIGHT_PURPLE, List.of(
+            "§7Индекс PRISMA: график, покупка и продажа", "§aЛКМ§7 — открыть"), "market", "market");
         put(holder, inventory, 3, Material.ENCHANTED_BOOK, "Сюжет и задания", NamedTextColor.LIGHT_PURPLE, List.of(
             "§7История Призмы, недельные контракты и события", "§aЛКМ§7 — открыть"), "story", "story");
         put(holder, inventory, 0, Material.WRITABLE_BOOK, "Доска заказов", NamedTextColor.GREEN, List.of(
@@ -155,6 +157,68 @@ public final class MainMenu implements Listener {
                 "bank close " + dep.get("id").getAsString(), "bank close " + dep.get("id").getAsString());
         }
         put(holder, inventory, 31, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
+        player.openInventory(inventory);
+    }
+
+    /** The exchange: price, 24h change, a 9-bar chart built from glass panes and buy/sell buttons. */
+    public void openMarket(Player player, com.google.gson.JsonObject data) {
+        Holder holder = new Holder(Kind.MARKET);
+        Inventory inventory = Bukkit.createInventory(holder, 54, Component.text("PRISMA · биржа", NamedTextColor.LIGHT_PURPLE));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        double price = data.get("price").getAsDouble();
+        double change = data.get("change_pct").getAsDouble();
+        put(holder, inventory, 4, change >= 0 ? Material.LIME_DYE : Material.RED_DYE,
+            "Индекс PRISMA: " + String.format(java.util.Locale.ROOT, "%.2f", price) + " PP", change >= 0 ? NamedTextColor.GREEN : NamedTextColor.RED, List.of(
+                "§7За 24 ч: " + (change >= 0 ? "§a+" : "§c") + change + "%",
+                "§7Макс: §f" + data.get("high").getAsString() + " §7Мин: §f" + data.get("low").getAsString(),
+                "§7Комиссия: §f" + data.get("fee_pct").getAsInt() + "%", "§7Цена меняется каждые 5 минут"), "@noop", "@noop");
+        com.google.gson.JsonArray history = data.getAsJsonArray("history");
+        int n = history.size();
+        double[] bars = new double[9];
+        if (n > 0) {
+            for (int b = 0; b < 9; b++) {
+                int from = b * n / 9;
+                int to = Math.max(from + 1, (b + 1) * n / 9);
+                double sum = 0;
+                int count = 0;
+                for (int i = from; i < Math.min(to, n); i++) {
+                    sum += history.get(i).getAsJsonArray().get(1).getAsDouble();
+                    count++;
+                }
+                bars[b] = count == 0 ? price : sum / count;
+            }
+        } else {
+            java.util.Arrays.fill(bars, price);
+        }
+        double min = java.util.Arrays.stream(bars).min().orElse(price);
+        double max = java.util.Arrays.stream(bars).max().orElse(price);
+        for (int b = 0; b < 9; b++) {
+            int height = max - min < 1e-9 ? 2 : 1 + (int) Math.round((bars[b] - min) / (max - min) * 3);
+            boolean up = b == 0 || bars[b] >= bars[b - 1];
+            for (int level = 0; level < height; level++) {
+                int slot = (4 - level) * 9 + b;
+                put(holder, inventory, slot, up ? Material.LIME_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE,
+                    String.format(java.util.Locale.ROOT, "%.2f PP", bars[b]), up ? NamedTextColor.GREEN : NamedTextColor.RED,
+                    List.of("§7Среднее за отрезок (24 ч / 9)"), "@noop", "@noop");
+            }
+        }
+        long units = data.get("units").getAsLong();
+        put(holder, inventory, 49, Material.GOLD_INGOT, "Баланс: " + data.get("balance").getAsLong() + " PP", NamedTextColor.GOLD, List.of(
+            "§7Ваша позиция: §f" + units + " ед. §7(≈ " + data.get("value").getAsLong() + " PP)",
+            "§7Вложено: §f" + data.get("spent").getAsLong() + " PP",
+            "§7Сделка: от 1 до " + data.get("max_trade").getAsInt() + " ед., до 30 в день"), "@noop", "@noop");
+        int[] buySizes = {1, 10, 50};
+        for (int i = 0; i < buySizes.length; i++) {
+            put(holder, inventory, 46 + i, Material.LIME_CONCRETE, "Купить " + buySizes[i], NamedTextColor.GREEN, List.of(
+                "§7≈ " + Math.round(price * buySizes[i] * 1.02) + " PP с комиссией"), "market buy " + buySizes[i], "market buy " + buySizes[i]);
+        }
+        int[] sellSizes = {1, 10, 50};
+        for (int i = 0; i < sellSizes.length; i++) {
+            put(holder, inventory, 50 + i, Material.RED_CONCRETE, "Продать " + sellSizes[i], NamedTextColor.RED, List.of(
+                "§7≈ " + Math.round(price * sellSizes[i] * 0.98) + " PP за вычетом комиссии"), "market sell " + sellSizes[i], "market sell " + sellSizes[i]);
+        }
+        put(holder, inventory, 45, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
         player.openInventory(inventory);
     }
 
