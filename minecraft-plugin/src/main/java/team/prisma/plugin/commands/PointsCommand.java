@@ -78,6 +78,7 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
                 }
                 buy(player, userId, args[1]);
             }
+            case "shop", "магазин" -> openShop(player, userId, args.length > 1 ? args[1].toLowerCase() : "effect");
             case "daily", "награда" -> openDaily(player, userId);
             case "claim" -> claim(player, userId, args.length > 1 && args[1].equalsIgnoreCase("weekly") ? "weekly" : "daily");
             default -> openMenu(player, userId);
@@ -94,6 +95,18 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
                 return;
             }
             menu.openPoints(player, result);
+        });
+    }
+
+    private void openShop(Player player, String userId, String category) {
+        JsonObject body = new JsonObject();
+        body.addProperty("p_user_id", userId);
+        call(player, RpcNames.MC_PP_CATALOG, body, result -> {
+            if (!bool(result, "success")) {
+                player.sendMessage("§c" + message(result));
+                return;
+            }
+            menu.openShop(player, result, category);
         });
     }
 
@@ -214,20 +227,50 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
         });
     }
 
-    /** Only effect items exist in the first version of the shop. */
+    /** Applies a purchase: a potion effect, or an item built from the payload. False means "not delivered" (the caller refunds). */
     private static boolean apply(Player player, JsonObject payload) {
-        if (payload == null || !payload.has("effect")) return false;
-        PotionEffectType type = switch (payload.get("effect").getAsString()) {
-            case "SPEED" -> PotionEffectType.SPEED;
-            case "HASTE" -> PotionEffectType.HASTE;
-            case "NIGHT_VISION" -> PotionEffectType.NIGHT_VISION;
-            case "REGENERATION" -> PotionEffectType.REGENERATION;
-            default -> null;
-        };
-        if (type == null) return false;
-        int seconds = Math.max(1, Math.min(7200, payload.get("seconds").getAsInt()));
-        int amplifier = payload.has("amplifier") ? Math.max(0, Math.min(4, payload.get("amplifier").getAsInt())) : 0;
-        player.addPotionEffect(new PotionEffect(type, seconds * 20, amplifier));
+        if (payload == null) return false;
+        if (payload.has("effect")) {
+            PotionEffectType type = org.bukkit.Registry.EFFECT.get(
+                org.bukkit.NamespacedKey.minecraft(payload.get("effect").getAsString().toLowerCase(java.util.Locale.ROOT)));
+            if (type == null) return false;
+            int seconds = Math.max(1, Math.min(7200, payload.get("seconds").getAsInt()));
+            int amplifier = payload.has("amplifier") ? Math.max(0, Math.min(4, payload.get("amplifier").getAsInt())) : 0;
+            player.addPotionEffect(new PotionEffect(type, seconds * 20, amplifier));
+            return true;
+        }
+        if (!payload.has("material")) return false;
+        Material material = Material.matchMaterial(payload.get("material").getAsString());
+        if (material == null || !material.isItem()) return false;
+        int amount = payload.has("amount") ? Math.max(1, Math.min(material.getMaxStackSize(), payload.get("amount").getAsInt())) : 1;
+        ItemStack stack = new ItemStack(material, amount);
+        org.bukkit.inventory.meta.ItemMeta meta = stack.getItemMeta();
+        if (meta == null) return false;
+        if (payload.has("name")) {
+            meta.displayName(net.kyori.adventure.text.Component.text(payload.get("name").getAsString(),
+                net.kyori.adventure.text.format.NamedTextColor.LIGHT_PURPLE)
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+        }
+        if (payload.has("color") && meta instanceof org.bukkit.inventory.meta.LeatherArmorMeta leather) {
+            leather.setColor(org.bukkit.Color.fromRGB(Integer.parseInt(payload.get("color").getAsString().replace("#", ""), 16)));
+        }
+        if (payload.has("enchants") && payload.get("enchants").isJsonObject()) {
+            for (java.util.Map.Entry<String, com.google.gson.JsonElement> entry : payload.getAsJsonObject("enchants").entrySet()) {
+                org.bukkit.enchantments.Enchantment enchantment = org.bukkit.Registry.ENCHANTMENT.get(
+                    org.bukkit.NamespacedKey.minecraft(entry.getKey().toLowerCase(java.util.Locale.ROOT)));
+                if (enchantment == null) return false;
+                int level = Math.max(1, Math.min(10, entry.getValue().getAsInt()));
+                if (meta instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta storage) {
+                    storage.addStoredEnchant(enchantment, level, true);
+                } else {
+                    meta.addEnchant(enchantment, level, true);
+                }
+            }
+        }
+        stack.setItemMeta(meta);
+        for (ItemStack rest : player.getInventory().addItem(stack).values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), rest);
+        }
         return true;
     }
 
@@ -292,7 +335,7 @@ public final class PointsCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("sell", "buy", "daily", "claim");
+        if (args.length == 1) return List.of("sell", "buy", "shop", "daily", "claim");
         return List.of();
     }
 }
