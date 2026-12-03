@@ -292,6 +292,11 @@ class IdeaModeTests(unittest.TestCase):
 
 
 class RunCycleRegressionTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        patcher = patch.object(config, "ON_REQUEST_ONLY", False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     async def _run(self, active):
         from services.agent import brain, memory
 

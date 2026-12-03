@@ -5,6 +5,7 @@ own application status. Anything it cannot answer is sent to /support.
 """
 from __future__ import annotations
 
+import os
 import re
 import time
 from collections import defaultdict, deque
@@ -14,8 +15,8 @@ from services.ai.knowledge import build_knowledge
 from services.ai.wiki import wiki_context
 
 MAX_QUESTION = 500
-LIMIT_PER_MINUTE = 6
-LIMIT_PER_DAY = 40
+LIMIT_PER_MINUTE = int(os.getenv("AI_USER_LIMIT_MINUTE", "60") or 60)
+LIMIT_PER_DAY = int(os.getenv("AI_USER_LIMIT_DAY", "5000") or 5000)
 
 _recent: dict[int, deque] = defaultdict(deque)
 

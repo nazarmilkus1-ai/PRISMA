@@ -315,6 +315,9 @@ async def run_cycle(bot) -> dict:
     if not config.CODE_ACCESS:
         return await _assistant_cycle(bot, state)
     goal, rework, idea_mode = await _choose_work(state)
+    if config.ON_REQUEST_ONLY and not goal:
+        await maintain(bot)  # merging and un-sticking PRs need no AI
+        return {"ok": True, "summary": "работаю только по просьбам: новых задач нет"}
     inbox = (await rpc.bot_agent_inbox_take(30)).data or []
     ctx = tools.Ctx(bot=bot, goal=goal)
     await report.live(bot, report.live_text(ctx, config.MAX_STEPS, "🚀 Начинаю цикл"))

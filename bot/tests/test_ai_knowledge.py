@@ -32,3 +32,17 @@ class KnowledgeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KeyRotationTests(unittest.TestCase):
+    def test_keys_rotate_and_skip_paused(self):
+        from services.ai import client
+        with mock.patch.dict("os.environ", {"AI_API_KEY_USER": "k1, k2 ,k3"}):
+            client._key_paused.clear()
+            client._rotation.clear()
+            self.assertEqual(client.keys_for("user"), ["k1", "k2", "k3"])
+            self.assertEqual([client.pick_key("user") for _ in range(4)], ["k1", "k2", "k3", "k1"])
+            client._pause_key("k2", 60)
+            picks = {client.pick_key("user") for _ in range(6)}
+            self.assertNotIn("k2", picks)
+            client._key_paused.clear()
