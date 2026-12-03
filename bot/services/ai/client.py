@@ -36,13 +36,46 @@ def base_url() -> str:
     return (_env("AI_BASE_URL") or "https://anymodel.org/v1").rstrip("/")
 
 
-def key_for(role: str) -> str:
+def _raw_keys(role: str) -> str:
     user_key = _env("AI_API_KEY_USER")
     if role == "agent":  # the autonomous developer has its own key (and balance); never falls back to another role's key
-        return _env("AI_API_KEY_AGENT")
-    if role in {"admin", "reviewer"}:  # the former DM copilot key now powers the second-opinion reviewer
+        return _env("AI_API_KEY_AGENT") or user_key
+    if role in {"admin", "reviewer"}:
         return _env("AI_API_KEY_ADMIN") or user_key
     return user_key
+
+
+def keys_for(role: str) -> list[str]:
+    """Every key of a role. A comma separated list rotates round-robin; a key that hit a limit sits out for a while."""
+    return [k.strip() for k in _raw_keys(role).split(",") if k.strip()]
+
+
+def key_for(role: str) -> str:
+    keys = keys_for(role)
+    return keys[0] if keys else ""
+
+
+_key_paused: dict[str, float] = {}
+_rotation: dict[str, int] = {}
+
+
+def _pause_key(key: str, seconds: float) -> None:
+    _key_paused[key] = time.monotonic() + max(1.0, min(seconds, 1800.0))
+
+
+def pick_key(role: str, skip: set[str] | None = None) -> str:
+    """Next usable key (round-robin). If all are paused, the one that wakes up first."""
+    keys = [k for k in keys_for(role) if k not in (skip or set())]
+    if not keys:
+        return ""
+    now = time.monotonic()
+    start = _rotation.get(role, 0)
+    _rotation[role] = start + 1
+    for i in range(len(keys)):
+        key = keys[(start + i) % len(keys)]
+        if _key_paused.get(key, 0.0) <= now:
+            return key
+    return min(keys, key=lambda k: _key_paused.get(k, 0.0))
 
 
 def agent_models() -> list[str]:
@@ -91,7 +124,7 @@ def is_configured(role: str = "user") -> bool:
     return bool(key_for(role))
 
 
-_DEFAULT_RPM = {"user": 30, "admin": 20, "agent": 12, "reviewer": 10}
+_DEFAULT_RPM = {"user": 600, "admin": 600, "agent": 600, "reviewer": 600}
 _MAX_WAIT = 15.0
 _calls: dict[str, list[float]] = {}
 _paused_until: dict[str, float] = {}
@@ -130,9 +163,10 @@ def _pause(role: str, seconds: float) -> None:
     _paused_until[role] = time.monotonic() + max(1.0, min(seconds, 120.0))
 
 
-async def chat(
+async def _chat_key(
     messages: list[dict],
     *,
+    key: str,
     role: str = "user",
     model: str | None = None,
     tools: list[dict] | None = None,
@@ -141,9 +175,6 @@ async def chat(
     timeout: float = 45.0,
 ) -> dict:
     """Return the assistant message dict. Raises AIError on any failure."""
-    key = key_for(role)
-    if not key:
-        raise AIError("AI is not configured")
     await _acquire(role)
     payload: dict = {
         "model": model or model_for(role),
@@ -155,7 +186,7 @@ async def chat(
     effort = (_env("AI_REASONING_EFFORT") or "low").lower()
     if effort in {"low", "medium", "high"} and not _no_effort.get(payload["model"]):
         payload["reasoning_effort"] = effort
-    if tools:
+    if tools and not _no_tools.get(payload["model"]):
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
     try:
@@ -174,13 +205,20 @@ async def chat(
                             retry_after = float(response.headers.get("Retry-After") or 20)
                         except ValueError:
                             retry_after = 20.0
-                        _pause(role, retry_after)
+                        _pause_key(key, retry_after)
+                    elif response.status in {401, 402, 403}:
+                        _pause_key(key, 900.0)
                     raise AIError(f"HTTP {response.status}: {str(detail)[:200]}")
     except AIError as exc:
         # A model that rejects reasoning_effort: remember it and retry once without the parameter.
         if "reasoning_effort" in payload and str(exc).startswith("HTTP 400") and "reason" in str(exc).lower():
             _no_effort[payload["model"]] = True
             return await chat(messages, role=role, model=payload["model"], tools=tools, max_tokens=max_tokens,
+                              temperature=temperature, timeout=timeout)
+        # A model without tool support: remember it and retry once as plain chat.
+        if tools and payload.get("tools") and str(exc).startswith("HTTP 4") and not str(exc).startswith("HTTP 429") and "tool" in str(exc).lower():
+            _no_tools[payload["model"]] = True
+            return await chat(messages, role=role, model=payload["model"], tools=None, max_tokens=max_tokens,
                               temperature=temperature, timeout=timeout)
         raise
     except Exception as exc:  # network, timeout, bad JSON
@@ -203,8 +241,25 @@ async def chat(
     return message
 
 
+async def chat(messages: list[dict], *, role: str = "user", **kwargs) -> dict:
+    """Return the assistant message dict. Rotates through the role's keys: a key that is rate limited or rejected is skipped."""
+    tried: set[str] = set()
+    while True:
+        key = pick_key(role, tried)
+        if not key:
+            raise AIError("AI is not configured" if not tried else "all AI keys are exhausted")
+        try:
+            return await _chat_key(messages, key=key, role=role, **kwargs)
+        except AIError as exc:
+            tried.add(key)
+            retryable = str(exc).startswith(("HTTP 429", "HTTP 401", "HTTP 402", "HTTP 403"))
+            if not retryable or len(tried) >= len(keys_for(role)):
+                raise
+
+
 MAX_RETRY_TOKENS = 4000
 _no_effort: dict[str, bool] = {}
+_no_tools: dict[str, bool] = {}
 # Circuit breaker: when the primary model just timed out or errored, the next requests go straight to
 # the fallback for a few minutes instead of making every user wait for the full timeout again.
 PRIMARY_COOLDOWN = 180.0

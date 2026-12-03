@@ -1,3 +1,4 @@
+from unittest import mock
 """Run: cd bot && python -m unittest discover -s tests -v   (no network, no database)."""
 import os
 import sys
@@ -41,8 +42,9 @@ class NavigatorTests(unittest.TestCase):
 
     def test_rate_limit(self):
         navigator._recent.clear()
-        results = [navigator.allowed(1, now=1000 + i) for i in range(8)]
-        self.assertEqual(results, [True] * navigator.LIMIT_PER_MINUTE + [False, False])
+        with mock.patch.object(navigator, "LIMIT_PER_MINUTE", 6):
+            results = [navigator.allowed(1, now=1000 + i) for i in range(8)]
+        self.assertEqual(results, [True] * 6 + [False, False])
 
     def test_guide_states(self):
         self.assertIn("Подать заявку", build_guide("NO_APPLICATION", {})[0])

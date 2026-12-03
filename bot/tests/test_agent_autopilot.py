@@ -403,6 +403,9 @@ class QuotaTests(unittest.IsolatedAsyncioTestCase):
 
     def setUp(self):
         brain._quota_until.clear()
+        patcher = patch.object(config, "ON_REQUEST_ONLY", False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         brain._quota_until.clear()

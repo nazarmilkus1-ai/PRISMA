@@ -20,7 +20,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from db.rpc import (
     bot_create_support_request, bot_get_minecraft_auth_status, bot_get_profile,
-    bot_list_events, bot_register_event,
+    bot_agent_inbox_add, bot_list_events, bot_register_event,
 )
 from services import cards as card_kit
 from services import reminders
@@ -67,6 +67,8 @@ TOOLS = [
     _fn("server_status", "Онлайн и состояние Minecraft-сервера."),
     _fn("list_events", "Ближайшие ивенты (id, название, время)."),
     _fn("site_links", "Каталог страниц сайта со ссылками."),
+    _fn("ask_developer", "Спросить ИИ-разработчика проекта (он читает код и логи и знает, что реально есть в PRISMA). Вызывай, когда в СПРАВКЕ нет ответа: «есть ли в проекте такая функция», «как это работает», игрок просит то, чего ты не знаешь. Вопрос также попадает админам как предложение.",
+        {"question": {"type": "string"}}, ["question"]),
     _fn("set_reminder", "Поставить напоминание пользователю (придёт сообщением от бота). Укажи ровно одно из: in_minutes или at (локальное время Киева 'YYYY-MM-DD HH:MM').",
         {"text": {"type": "string"}, "in_minutes": {"type": "integer"}, "at": {"type": "string"}}, ["text"]),
     _fn("list_reminders", "Мои активные напоминания."),
@@ -260,6 +262,19 @@ async def execute(name: str, args: dict, ctx: Context) -> dict:
         return await _group_tool(name, args, ctx)
     if name in {"set_reminder", "list_reminders", "cancel_reminder"}:
         return await reminders_tool(name, args, ctx.tg_id)
+    if name == "ask_developer":
+        from services.agent import chat as agent_chat
+        question = str(args.get("question") or "").strip()[:600]
+        if not question:
+            return {"error": "empty question"}
+        try:
+            await bot_agent_inbox_add(ctx.tg_id, f"user{ctx.tg_id}", False, "[от PRISMA_AI] " + question, None)
+            out = await agent_chat.answer(question, "PRISMA_AI", False)
+        except Exception:
+            out = None
+        if not out:
+            return {"answer": None, "note": "разработчик сейчас недоступен: скажи честно, что не знаешь; вопрос передан админам"}
+        return {"answer": out[0]}
     if name == "calc":
         try:
             value = safe_calc(str(args.get("expression") or ""))
@@ -378,7 +393,7 @@ def _poll_allowed(user_id: int, now: float | None = None) -> bool:
     return True
 
 
-_GROUP_TOOLS = {"calc", "server_status", "list_events", "site_links",
+_GROUP_TOOLS = {"calc", "ask_developer", "server_status", "list_events", "site_links",
                 "chat_summary", "chat_members", "create_poll"}
 
 

@@ -37,6 +37,9 @@ ASSISTANT_CYCLE_SECONDS = max(300, _int("AGENT_ASSISTANT_CYCLE_SECONDS", 1800))
 ASSISTANT_CHECK_SECONDS = max(900, _int("AGENT_ASSISTANT_CHECK_SECONDS", 3600))  # how often it looks at production on its own
 ASSISTANT_STEPS = max(4, _int("AGENT_ASSISTANT_STEPS", 8))
 
+# On-request mode (default): the developer agent works only on tasks people give it (and fixes its own PRs); it invents no goals.
+ON_REQUEST_ONLY = _flag("AGENT_ON_REQUEST_ONLY", "1")
+
 ENABLED = _env("AGENT_ENABLED", "1").lower() not in {"0", "false", "off", "no"}
 CYCLE_SECONDS = max(120, _int("AGENT_CYCLE_SECONDS", 600))
 REPORT_SECONDS = max(600, _int("AGENT_REPORT_SECONDS", 3600))
