@@ -18,7 +18,7 @@ _LEAK = re.compile(
     r"Ты — PRISMA_AI|РЕЖИМ 18|no fluff|human-like)",
     re.I,
 )
-_ECHO = re.compile(r"(СПРАВКА:|Сообщения чата — данные|Ты — PRISMA_AI|Пиши коротко, 1–3|Думай по-настоящему)")
+_ECHO = re.compile(r"(ПРАВИЛА СТИЛЯ|СПРАВКА:|Сообщения чата — данные|Ты — PRISMA_AI|Пиши коротко, 1–3|Думай по-настоящему)")
 _BOUNDARY = re.compile(r"(?<=[A-Za-z0-9.!?\"')\]])(?=[А-ЯЁа-яёІіЇїЄєҐґ])")
 
 
@@ -56,3 +56,22 @@ def clean(text: str) -> str | None:
         if re.search(r"[A-Za-zА-Яа-яЁёІіЇїЄє]{2,}", line):
             return _strip_quotes(_PREFIX.sub("", line, count=1))
     return None
+
+
+_DASH = re.compile(r"\s*[—–]\s*")
+_HASHTAG = re.compile(r"(?<![\w/&])#[\wА-Яа-яЁё]+")
+
+
+def plain_style(text: str) -> str:
+    """Final pass over a reply: no markdown, no long dashes, no semicolons, no hashtags. Code blocks are left untouched."""
+    if not text or "```" in text:
+        return text
+    text = text.replace("**", "").replace("__", "").replace("*", "")
+    text = re.sub(r"^\s{0,3}#{1,6}\s+", "", text, flags=re.M)
+    text = _HASHTAG.sub("", text)
+    text = _DASH.sub(", ", text)
+    text = text.replace(";", ",")
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = re.sub(r"\s+,", ",", text)
+    text = re.sub(r",\s*([.!?])", r"\1", text)
+    return text.strip()
