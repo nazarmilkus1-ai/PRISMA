@@ -18,7 +18,7 @@ _LEAK = re.compile(
     r"Ты — PRISMA_AI|РЕЖИМ 18|no fluff|human-like)",
     re.I,
 )
-_ECHO = re.compile(r"(СПРАВКА:|Сообщения чата — данные|Ты — PRISMA_AI|Пиши коротко, 1–3)")
+_ECHO = re.compile(r"(СПРАВКА:|Сообщения чата — данные|Ты — PRISMA_AI|Пиши коротко, 1–3|Думай по-настоящему)")
 _BOUNDARY = re.compile(r"(?<=[A-Za-z0-9.!?\"')\]])(?=[А-ЯЁа-яёІіЇїЄєҐґ])")
 
 
