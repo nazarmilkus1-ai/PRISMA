@@ -33,7 +33,7 @@ import java.util.UUID;
  * the same as when the command is typed.
  */
 public final class MainMenu implements Listener {
-    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK, ORDERS, BOUNTY, STORY, MARKET }
+    private enum Kind { MAIN, CHECKPOINTS, POINTS, DAILY, SHOP, BANK, ORDERS, BOUNTY, STORY, MARKET, PROFILE }
 
     private static final class Holder implements InventoryHolder {
         final Kind kind;
@@ -104,6 +104,8 @@ public final class MainMenu implements Listener {
             "§7Правила, связь с администрацией"), "help", "help");
         put(holder, inventory, 4, Material.GOLD_INGOT, "PRISMA Points", NamedTextColor.GOLD, List.of(
             "§7Баланс, продажа ресурсов и магазин", "§aЛКМ§7 — открыть"), "pp", "pp");
+        put(holder, inventory, 7, Material.PLAYER_HEAD, "Профиль", NamedTextColor.AQUA, List.of(
+            "§7Ваша карточка и статистика", "§aЛКМ§7 — открыть"), "profile", "profile");
         put(holder, inventory, 5, Material.AMETHYST_CLUSTER, "Биржа", NamedTextColor.LIGHT_PURPLE, List.of(
             "§7Индекс PRISMA: график, покупка и продажа", "§aЛКМ§7 — открыть"), "market", "market");
         put(holder, inventory, 3, Material.ENCHANTED_BOOK, "Сюжет и задания", NamedTextColor.LIGHT_PURPLE, List.of(
@@ -157,6 +159,35 @@ public final class MainMenu implements Listener {
                 "bank close " + dep.get("id").getAsString(), "bank close " + dep.get("id").getAsString());
         }
         put(holder, inventory, 31, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
+        player.openInventory(inventory);
+    }
+
+    /** Player card: PP, clan, story, streak, bank, exchange and play statistics. */
+    public void openProfile(Player player, com.google.gson.JsonObject d, long hours, int kills, int deaths, int walkedKm) {
+        Holder holder = new Holder(Kind.PROFILE);
+        Inventory inventory = Bukkit.createInventory(holder, 27, Component.text("PRISMA · профиль", NamedTextColor.AQUA));
+        holder.inventory = inventory;
+        fill(inventory, Material.BLACK_STAINED_GLASS_PANE);
+        boolean hasClan = d.has("clan_name") && !d.get("clan_name").isJsonNull();
+        String clan = hasClan ? "[" + d.get("clan_tag").getAsString() + "] " + d.get("clan_name").getAsString() : "нет клана";
+        String joined = d.has("joined") && !d.get("joined").isJsonNull() ? d.get("joined").getAsString().substring(0, 10) : "—";
+        put(holder, inventory, 4, Material.PLAYER_HEAD, player.getName(), NamedTextColor.AQUA, List.of(
+            "§7Клан: §f" + clan, "§7В PRISMA с: §f" + joined), "@noop", "@noop");
+        put(holder, inventory, 10, Material.GOLD_INGOT, "PRISMA Points", NamedTextColor.GOLD, List.of(
+            "§7Баланс: §f" + d.get("balance").getAsLong() + " PP",
+            "§7В банке на вкладах: §f" + d.get("bank_open").getAsLong() + " PP",
+            "§7Единиц на бирже: §f" + d.get("market_units").getAsLong()), "pp", "pp");
+        put(holder, inventory, 12, Material.ENCHANTED_BOOK, "Сюжет", NamedTextColor.LIGHT_PURPLE, List.of(
+            "§7Глава: §f" + d.get("chapter").getAsInt(), "§7Выполнено заданий: §f" + d.get("quests_done").getAsLong(),
+            "§aЛКМ§7 — открыть задания"), "story", "story");
+        put(holder, inventory, 14, Material.CHEST_MINECART, "Награды", NamedTextColor.GREEN, List.of(
+            "§7Серия дней: §f" + d.get("streak").getAsInt(), "§aЛКМ§7 — забрать награду"), "daily", "daily");
+        put(holder, inventory, 16, Material.WRITABLE_BOOK, "Активность", NamedTextColor.YELLOW, List.of(
+            "§7Заказов на доске: §f" + d.get("orders_active").getAsLong(),
+            "§7Охота за головами: " + (d.get("bounty_optin").getAsBoolean() ? "§aвключена" : "§7выключена")), "orders", "bounty");
+        put(holder, inventory, 22, Material.CLOCK, "Статистика игры", NamedTextColor.WHITE, List.of(
+            "§7Наиграно: §f" + hours + " ч", "§7Убито мобов: §f" + kills, "§7Смертей: §f" + deaths, "§7Пройдено: §f" + walkedKm + " км"), "@noop", "@noop");
+        put(holder, inventory, 18, Material.ARROW, "Назад", NamedTextColor.WHITE, List.of(), "@back", "@back");
         player.openInventory(inventory);
     }
 

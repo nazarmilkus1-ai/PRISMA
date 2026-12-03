@@ -188,6 +188,11 @@ commands:
     usage: /pp [sell <предмет> [кол-во|all] | buy <товар>]
     aliases: [points, баланс]
     permission: prisma.command.menu
+  profile:
+    description: "Карточка игрока: PP, клан, сюжет, статистика"
+    usage: /profile
+    aliases: [профиль, me, stats]
+    permission: prisma.command.menu
   market:
     description: "Биржа PRISMA: индекс с графиком, покупка и продажа за PP"
     usage: /market [buy|sell <кол-во>]
