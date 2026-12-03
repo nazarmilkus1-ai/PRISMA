@@ -12,6 +12,7 @@ import team.prisma.plugin.commands.ClanCommand;
 import team.prisma.plugin.commands.DiagnosticsCommand;
 import team.prisma.plugin.commands.BankCommand;
 import team.prisma.plugin.commands.MarketCommand;
+import team.prisma.plugin.commands.ProfileCommand;
 import team.prisma.plugin.commands.StoryCommand;
 import team.prisma.plugin.story.StoryManager;
 import team.prisma.plugin.commands.BountyCommand;
@@ -245,6 +246,8 @@ public final class PrismaPlugin extends JavaPlugin {
         storyManager = new StoryManager(this, supabase, cache);
         getServer().getPluginManager().registerEvents(storyManager, this);
         storyManager.start();
+        var profileCmd = getCommand("profile");
+        if (profileCmd != null) profileCmd.setExecutor(new ProfileCommand(this, supabase, cache, mainMenu));
         var marketCmd = getCommand("market");
         if (marketCmd != null) {
             MarketCommand marketCommand = new MarketCommand(this, supabase, cache, mainMenu);
