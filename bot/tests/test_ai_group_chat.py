@@ -86,6 +86,23 @@ class GroupChatTests(unittest.TestCase):
         self.assertIn("Саша: цены на рынке бред", kwargs["chat_context"])
         self.assertEqual(kwargs["asker"], "Назар")
 
+    def test_repeated_answer_is_regenerated_once(self):
+        """The model must not parrot its previous line: a near-identical answer triggers one retry."""
+        replies = iter(["Сервер в разработке, заявки можно подать!", "Ха, а ты остроумный. Что-то случилось?"])
+        calls = []
+
+        async def fake_chat(messages, **kw):
+            calls.append(messages)
+            return {"content": next(replies)}
+
+        history = [{"role": "user", "content": "Ты гандон"}, {"role": "assistant", "content": "Сервер в разработке, заявки можно подать!"}]
+        with mock.patch.object(member_tools, "chat_with_fallback", fake_chat), \
+                mock.patch.object(member_tools, "wiki_context", mock.AsyncMock(return_value="")):
+            text, _ = asyncio.run(member_tools.run_member(7, "Кстати ты гандон", "ACCEPTED", history, False,
+                                                          chat_context="Назар: Кстати ты гандон", asker="Назар"))
+        self.assertEqual(len(calls), 2)
+        self.assertIn("остроумный", text)
+
     def test_group_prompt_names_authors_and_adult_note(self):
         captured = {}
 
@@ -105,7 +122,7 @@ class GroupChatTests(unittest.TestCase):
             self.assertEqual("18++" in system, adult == 2)
             if adult:
                 self.assertIn("не выдумывать факты", system)
-            self.assertEqual(captured["kw"]["max_tokens"], 900)
+            self.assertEqual(captured["kw"]["max_tokens"], 1000)
 
 
 if __name__ == "__main__":

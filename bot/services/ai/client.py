@@ -4,7 +4,7 @@ Configuration (environment, never committed):
   AI_BASE_URL         default https://anymodel.org/v1
   AI_API_KEY_USER     key for the user-facing navigator
   AI_API_KEY_ADMIN    key for admin tools (falls back to the user key)
-  AI_MODEL_USER       default am/gpt-oss-20b
+  AI_MODEL_USER       default am/nemotron-3-ultra-550b-a55b
   AI_MODEL_ADMIN      default am/nemotron-3-ultra-550b-a55b
   AI_MODEL_FALLBACK   default am/nemotron-3.5-lightning-30b-a3b
   AI_REASONING_EFFORT optional (low|medium|high): sent as reasoning_effort to cut "thinking" time
@@ -59,7 +59,7 @@ def model_for(role: str) -> str:
         return _env("AI_MODEL_REVIEWER") or "am/nemotron-3.5-lightning-30b-a3b"
     if role == "admin":
         return _env("AI_MODEL_ADMIN") or "am/nemotron-3-ultra-550b-a55b"
-    return _env("AI_MODEL_USER") or "am/gpt-oss-20b"
+    return _env("AI_MODEL_USER") or "am/nemotron-3-ultra-550b-a55b"
 
 
 def group_model() -> str | None:

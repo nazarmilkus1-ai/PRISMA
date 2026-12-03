@@ -139,7 +139,7 @@ async def _ask_ai(message: types.Message, question: str, private: bool) -> bool:
         else:
             text, cards = await run_member(
                 tg_id, question, status, history, False,
-                chat_context=ambient.transcript(chat_id, 14, exclude_id=message.message_id),
+                chat_context=ambient.transcript(chat_id, 30, exclude_id=message.message_id),
                 asker=message.from_user.first_name or "участник", adult=ambient.adult(chat_id), chat_id=chat_id,
                 can_mute=await mod_actions.can_mute(tg_id) if _MUTE_WORDS.search(question) else False,
                 memory=ai_memory.summary(chat_id, tg_id))
@@ -556,7 +556,7 @@ async def _ambient_reply_inner(message: types.Message):
     await ai_memory.hydrate(chat_id, user.id)
     text, _cards = await run_member(
         user.id, (message.text or "")[:500], status, ai_memory.history(chat_id, user.id)[-4:], False,
-        chat_context=ambient.transcript(chat_id, 14, exclude_id=message.message_id),
+        chat_context=ambient.transcript(chat_id, 30, exclude_id=message.message_id),
         asker=user.first_name or "участник", adult=ambient.adult(chat_id), memory=ai_memory.summary(chat_id, user.id))
     answer_id = ai_memory.new_answer_id()
     ai_memory.remember(chat_id, user.id, "user", message.text or "")

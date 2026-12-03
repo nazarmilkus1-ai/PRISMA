@@ -35,7 +35,7 @@ GAME = (
 def current_notes() -> str:
     """Operator-written facts about the project's CURRENT state (env AI_PROJECT_NOTES), e.g. «сервер ещё не открыт»."""
     notes = (os.getenv("AI_PROJECT_NOTES") or "").strip()
-    return f"АКТУАЛЬНО СЕЙЧАС (приоритетнее остального, сообщай это прямо): {notes}" if notes else ""
+    return f"АКТУАЛЬНО СЕЙЧАС (фон: упоминай, только если спрашивают про сервер, запуск, IP или доступ): {notes}" if notes else ""
 
 
 def _server_facts() -> str:
