@@ -1,7 +1,13 @@
+import os
+import sys
 import unittest
 from unittest import mock
 
-from services.ai import knowledge
+for _k, _v in (("SUPABASE_URL", "http://localhost"), ("SUPABASE_KEY", "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.x"), ("BOT_TOKEN", "123456:TEST")):
+    os.environ.setdefault(_k, _v)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from services.ai import knowledge  # noqa: E402
 
 
 class KnowledgeTests(unittest.TestCase):
