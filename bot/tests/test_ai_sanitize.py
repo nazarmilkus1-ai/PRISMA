@@ -42,3 +42,17 @@ class SanitizeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlainStyleTests(unittest.TestCase):
+    def test_removes_markdown_dashes_semicolons_hashtags(self):
+        out = sanitize.plain_style("**Привет** — это тест; и #хештег.\n# Заголовок")
+        self.assertNotIn("*", out)
+        self.assertNotIn("—", out)
+        self.assertNotIn(";", out)
+        self.assertNotIn("#", out)
+        self.assertIn("Привет, это тест, и", out)
+
+    def test_code_blocks_untouched(self):
+        code = "```\na; b — c\n```"
+        self.assertEqual(sanitize.plain_style(code), code)
