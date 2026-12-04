@@ -34,7 +34,7 @@ THREAD_ID = _int("AGENT_THREAD_ID", 1469)
 # answers their questions and reports real problems on production, but never writes to the repository (no commit, PR, merge).
 CODE_ACCESS = _flag("AGENT_CODE_ACCESS")
 ASSISTANT_CYCLE_SECONDS = max(300, _int("AGENT_ASSISTANT_CYCLE_SECONDS", 1800))
-ASSISTANT_CHECK_SECONDS = max(900, _int("AGENT_ASSISTANT_CHECK_SECONDS", 3600))  # how often it looks at production on its own
+ASSISTANT_CHECK_SECONDS = max(900, _int("AGENT_ASSISTANT_CHECK_SECONDS", 21600))  # how often it looks at production on its own
 ASSISTANT_STEPS = max(4, _int("AGENT_ASSISTANT_STEPS", 8))
 
 # On-request mode (default): the developer agent works only on tasks people give it (and fixes its own PRs); it invents no goals.
