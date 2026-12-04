@@ -66,6 +66,9 @@ TOOLS = [
     _fn("server_status", "Онлайн и состояние Minecraft-сервера."),
     _fn("list_events", "Ближайшие ивенты (id, название, время)."),
     _fn("site_links", "Каталог страниц сайта со ссылками."),
+    _fn("player_lookup", "Проверить игрока по нику Minecraft или @username: участник ли он PRISMA, есть ли в вайт-листе, в каком клане. Только публичные факты, ничего больше. Вызывай, когда спрашивают «есть ли такой игрок», «в вайт-листе ли», «кто это».",
+        {"nick": {"type": "string"}}, ["nick"]),
+    _fn("project_stats", "Цифры проекта: сколько участников, сколько в вайт-листе, сколько кланов.", {}, []),
     _fn("ask_developer", "Спросить ИИ-разработчика проекта (он читает код и логи и знает, что реально есть в PRISMA). Вызывай, когда в СПРАВКЕ нет ответа: «есть ли в проекте такая функция», «как это работает», игрок просит то, чего ты не знаешь. Вопрос также попадает админам как предложение.",
         {"question": {"type": "string"}}, ["question"]),
     _fn("set_reminder", "Поставить напоминание пользователю (придёт сообщением от бота). Укажи ровно одно из: in_minutes или at (локальное время Киева 'YYYY-MM-DD HH:MM').",
@@ -261,6 +264,16 @@ async def execute(name: str, args: dict, ctx: Context) -> dict:
         return await _group_tool(name, args, ctx)
     if name in {"set_reminder", "list_reminders", "cancel_reminder"}:
         return await reminders_tool(name, args, ctx.tg_id)
+    if name in {"player_lookup", "project_stats"}:
+        from db.rpc import call_rpc_async
+        if name == "project_stats":
+            res = await call_rpc_async("bot_public_project_stats", {})
+        else:
+            nick = str(args.get("nick") or "").strip()[:32]
+            if len(nick.lstrip("@.")) < 2:
+                return {"error": "nick required"}
+            res = await call_rpc_async("bot_public_player_lookup", {"p_query": nick})
+        return {"error": "lookup failed"} if res.error else {"data": res.data, "note": "found=false: такого участника нет в списке PRISMA"}
     if name == "ask_developer":
         from services.agent import chat as agent_chat
         question = str(args.get("question") or "").strip()[:600]
@@ -405,7 +418,7 @@ def _poll_allowed(user_id: int, now: float | None = None) -> bool:
     return True
 
 
-_GROUP_TOOLS = {"calc", "ask_developer", "server_status", "list_events", "site_links",
+_GROUP_TOOLS = {"calc", "ask_developer", "player_lookup", "project_stats", "server_status", "list_events", "site_links",
                 "chat_summary", "chat_members", "create_poll"}
 
 

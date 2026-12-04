@@ -46,3 +46,12 @@ class KeyRotationTests(unittest.TestCase):
             picks = {client.pick_key("user") for _ in range(6)}
             self.assertNotIn("k2", picks)
             client._key_paused.clear()
+
+
+class LookupToolTests(unittest.TestCase):
+    def test_lookup_tools_are_available_in_group_chat(self):
+        from services.ai import member_tools
+        names = {t["function"]["name"] for t in member_tools.TOOLS}
+        for tool in ("player_lookup", "project_stats", "ask_developer"):
+            self.assertIn(tool, names)
+            self.assertIn(tool, member_tools._GROUP_TOOLS)
