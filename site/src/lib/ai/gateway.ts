@@ -1,19 +1,25 @@
-/** OpenAI-compatible chat call (AnyModel by default). Keys come from env only. */
-const BASE = (process.env.AI_BASE_URL || "https://anymodel.org/v1").replace(/\/$/, "");
+/** OpenAI-compatible chat call (OpenRouter by default; several keys may be given separated by commas). Keys come from env only. */
+const BASE = (process.env.AI_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/$/, "");
 const MODELS = [
-  process.env.AI_MODEL_SITE || process.env.AI_MODEL_USER || "am/gpt-oss-20b",
-  process.env.AI_MODEL_FALLBACK || "am/nemotron-3.5-lightning-30b-a3b",
+  process.env.AI_MODEL_SITE || process.env.AI_MODEL_USER || "nvidia/nemotron-3-ultra-550b-a55b:free",
+  process.env.AI_MODEL_FALLBACK || "nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
 
 export function aiConfigured(): boolean {
   return Boolean(process.env.AI_API_KEY_SITE || process.env.AI_API_KEY_USER);
 }
 
+function keyList(): string[] {
+  return (process.env.AI_API_KEY_SITE || process.env.AI_API_KEY_USER || "").split(",").map((k) => k.trim()).filter(Boolean);
+}
+
 export async function askModel(system: string, question: string): Promise<string> {
-  const key = process.env.AI_API_KEY_SITE || process.env.AI_API_KEY_USER;
-  if (!key) throw new Error("not configured");
+  const keys = keyList();
+  if (!keys.length) throw new Error("not configured");
+  const start = Math.floor(Math.random() * keys.length);
   let lastError = "failed";
-  for (const model of MODELS) {
+  for (const [index, model] of MODELS.entries()) {
+    const key = keys[(start + index) % keys.length];
     try {
       const response = await fetch(`${BASE}/chat/completions`, {
         method: "POST",
