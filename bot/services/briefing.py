@@ -60,7 +60,15 @@ async def run_briefing_worker(bot: Bot, stop_event: asyncio.Event):
             try:
                 text = await build_briefing()
                 if text:
-                    await bot.send_message(ADMIN_GROUP_ID, text, parse_mode="HTML", disable_notification=True)
+                    try:
+                        await bot.send_message(ADMIN_GROUP_ID, text, parse_mode="HTML", disable_notification=True)
+                    except TelegramBadRequest as exc:
+                        if "TOPIC_CLOSED" not in str(exc):
+                            raise
+                        # General is closed in this group: the admins' working topic is where they read the bot anyway.
+                        from services.agent import config as agent_config
+                        await bot.send_message(ADMIN_GROUP_ID, text, parse_mode="HTML", disable_notification=True,
+                                               message_thread_id=agent_config.THREAD_ID)
                 last_sent_on = now.date()
             except (TelegramBadRequest, TelegramForbiddenError) as exc:
                 # The group or topic is closed or the bot lost access: retrying every 10 minutes only fills the logs.
