@@ -39,6 +39,7 @@ const GROUPS: Group[] = [
       { href: '/dashboard/clans', label: 'Кланы', icon: 'clans' },
       { href: '/dashboard/events', label: 'События', icon: 'calendar' },
       { href: '/dashboard/voting', label: 'Голосования', icon: 'voting' },
+      { href: '/dashboard/story', label: 'Сюжет и сезоны', icon: 'calendar' },
       { href: '/dashboard/news', label: 'Новости', icon: 'news' },
       { href: '/dashboard/wiki', label: 'Wiki', icon: 'book' },
     ],
