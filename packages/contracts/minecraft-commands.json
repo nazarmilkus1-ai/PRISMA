@@ -569,6 +569,92 @@
       "description": "Показать до 10 последних записей истории наказаний",
       "access": "STAFF",
       "subcommands": []
+    },
+    {
+      "command": "/menu",
+      "aliases": [
+        "/меню"
+      ],
+      "description": "Главное меню PRISMA: PP, банк, биржа, сюжет, профиль",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/pp",
+      "aliases": [
+        "/пп",
+        "/points"
+      ],
+      "description": "Баланс PRISMA Points и магазин: эффекты, баффы, уникальные чары, аксессуары",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/daily",
+      "aliases": [
+        "/награда",
+        "/daily"
+      ],
+      "description": "Ежедневные и недельные награды",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/bank",
+      "aliases": [
+        "/банк"
+      ],
+      "description": "Вклады PP под процент на 7 и 30 дней",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/market",
+      "aliases": [
+        "/биржа",
+        "/exchange",
+        "/stock"
+      ],
+      "description": "Биржа PRISMA: график цены, покупка и продажа единиц за PP",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/orders",
+      "aliases": [
+        "/заказы"
+      ],
+      "description": "Доска заказов: игроки заказывают ресурсы за PP",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/bounty",
+      "aliases": [
+        "/охота"
+      ],
+      "description": "Охота за головами (участие только по желанию)",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/story",
+      "aliases": [
+        "/сюжет"
+      ],
+      "description": "Сюжетные главы, контракты и сезонные задания",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/profile",
+      "aliases": [
+        "/профиль",
+        "/me",
+        "/stats"
+      ],
+      "description": "Карточка игрока и статистика",
+      "access": "APPROVED"
+    },
+    {
+      "command": "/worldmap",
+      "aliases": [
+        "/карта"
+      ],
+      "description": "Карта мира и уровни масштаба",
+      "access": "APPROVED"
     }
   ],
   "clan_war_subcommands": [

@@ -76,6 +76,7 @@ export const PARTICIPANT_RPC = {
   application: "participant_get_application",
   notifications: "participant_get_notifications",
   pp: "participant_get_pp",
+  storyStatus: "participant_story_status",
   marketStatus: "participant_market_status",
   marketTrade: "participant_market_trade",
   bankStatus: "participant_bank_status",
