@@ -3,6 +3,7 @@ import { formatMinutes } from "@prisma-eco/shared";
 import { requireUser } from "@/lib/auth";
 import { getPublicModuleAvailability } from "@/lib/modules";
 import { getDashboardData, getPpSummary, getParticipantCalendar, getPublicServerStatus, getPublicNews } from "@/lib/data";
+import { EconomyOverview } from "@/components/EconomyOverview";
 import {
   Badge,
   Card,
@@ -94,6 +95,8 @@ export default async function AppHomePage() {
           />
         ) : null}
       </div>
+
+      {(enabledModules as Record<string, boolean>).points && pp ? <EconomyOverview /> : null}
 
       {(enabledModules.players || enabledModules.clans || enabledModules.battles) ? (
       <Card className="prisma-section-stagger-2">
