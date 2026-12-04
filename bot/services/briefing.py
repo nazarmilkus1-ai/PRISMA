@@ -1,4 +1,5 @@
 """Daily staff briefing: counts of what is waiting. Code only, no model needed."""
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 import asyncio
 import logging
 import os
@@ -61,6 +62,10 @@ async def run_briefing_worker(bot: Bot, stop_event: asyncio.Event):
                 if text:
                     await bot.send_message(ADMIN_GROUP_ID, text, parse_mode="HTML", disable_notification=True)
                 last_sent_on = now.date()
+            except (TelegramBadRequest, TelegramForbiddenError) as exc:
+                # The group or topic is closed or the bot lost access: retrying every 10 minutes only fills the logs.
+                last_sent_on = now.date()
+                logger.warning("Briefing skipped today, Telegram refused it: %s", exc)
             except Exception:
                 logger.exception("Briefing failed")
         try:
