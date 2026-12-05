@@ -997,3 +997,7 @@ async def bot_agent_inbox_peek():
 async def bot_agent_mem_list(kind, limit=8):
     """Notes of one kind (the agent's ideas) for the admin «Идеи» view."""
     return await call_rpc_async("bot_agent_mem_list", {"p_kind": kind, "p_limit": limit})
+
+
+async def bot_pp_hub(tg_id):
+    return await call_rpc_async("bot_pp_hub", {"p_tg_id": tg_id})
