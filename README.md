@@ -7,5 +7,14 @@
 - Дизайн (стиль панели Pelican): [docs/DESIGN.md](docs/DESIGN.md)
 - Решения и их причины: [docs/DECISIONS.md](docs/DECISIONS.md)
 - План этапов: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Клиенты: [сайт](docs/clients/WEB.md), [бот](docs/clients/BOT.md), [плагин](docs/clients/PLUGIN.md), [ИИ-помощник](docs/clients/ASSISTANT.md)
+
+## Проверки
+```
+./tools/db-test.sh               # миграции + SQL-тесты + архитектурные правила (нужен локальный Postgres)
+python3 tools/gen_contracts.py   # пересобрать contracts/rpc.json и SDK
+./tools/scan-secrets.sh
+./tools/check-version.sh
+```
 
 Статус: фаза проектирования (3.0.0-alpha.0). Старый PRISMA 2.1.0 работает как есть и остаётся архивом до переключения.

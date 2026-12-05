@@ -3,7 +3,7 @@
 Правила для всех таблиц: первичный ключ `uuid` (если не сказано иное), `created_at timestamptz`, удаление «мягкое» только там, где нужна история. RLS включён, политик нет (доступ только через RPC). Деньги и PP хранятся целыми числами.
 
 ## core
-- `members` — участник: `id`, `display_name`, `status` (`applicant|member|suspended|banned`), `locale`, `joined_at`.
+- `members` — участник: `id`, `display_name`, `status` (`applicant|member`), `locale`, `joined_at`. Блокировка — это санкция `ban`, а не статус: срок и снятие хранятся в `sanctions`.
 - `identities` — привязки: `member_id`, `kind` (`web|telegram|minecraft_java|minecraft_bedrock`), `external_id`, уникально по `(kind, external_id)`.
 - `link_codes` — одноразовые коды привязки: `member_id`, `code_hash`, `purpose`, `expires_at`, `used_at`.
 - `applications` — анкеты: `member_id`, `answers jsonb`, `status`, `reviewed_by`, `reviewed_at`, `note`.
@@ -47,3 +47,7 @@
 3. Повтор операции с тем же `idempotency_key` не создаёт новой проводки.
 4. Участник со статусом не `member` не может тратить, торговать и получать награды.
 5. Награда по заданию выдаётся один раз на участника и шаг.
+
+
+## Состояние реализации
+Миграции `db/migrations/0001…0006` реализуют `ops`, `core`, `economy` (счета, двойная запись, награды, переводы), `story` (движок заданий, главы, журнал, сезоны) и таблицы `social` и `content`. Банк, биржа, магазин, заказы и награды за голову добавляются на этапе M5 поверх той же функции `economy.post`. Проверки: `tools/db-test.sh` (тесты и архитектурные правила), `tools/gen_contracts.py --check` (контракты).

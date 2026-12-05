@@ -1,0 +1,27 @@
+/* ORVEX design tokens. Inspired by the Pelican panel: dark, dense, one accent colour. Final palette is approved on the reference page. */
+:root {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-2: #1e222b;
+  --border: #2a2f3a;
+  --text: #e6e8ee;
+  --text-muted: #9aa3b2;
+  --accent: #3b82f6;
+  --accent-contrast: #ffffff;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --radius: 8px;
+  --gap: 16px;
+  --font: Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", monospace;
+  --sidebar-width: 248px;
+}
+:root[data-theme="light"] {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: #d9dde5;
+  --text: #14171c;
+  --text-muted: #5b6575;
+}
