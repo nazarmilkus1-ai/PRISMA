@@ -406,6 +406,7 @@ export const PUBLIC_RPC = {
   wiki: "get_public_wiki",
   media: "get_public_media",
   awards: "get_public_awards",
+  economy: "get_public_economy",
 } as const;
 
 export const AUTH_RATE_LIMIT_RPC = {
