@@ -324,3 +324,13 @@ class RunCycleRegressionTests(unittest.IsolatedAsyncioTestCase):
     async def test_cycle_runs_without_a_goal(self):
         out = await self._run([])
         self.assertIn("ИИ недоступен", out["summary"])
+
+
+class OpenRouterDailyQuotaTests(unittest.TestCase):
+    def test_free_models_per_day_waits_until_utc_midnight(self):
+        from services.agent import brain
+        import time
+        until = brain.quota_hit(Exception("HTTP 429: Rate limit exceeded: free-models-per-day. Add 10 credits"))
+        self.assertIsNotNone(until)
+        self.assertGreater(until, time.time())
+        self.assertLessEqual(until - time.time(), 86400)

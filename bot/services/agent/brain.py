@@ -6,7 +6,7 @@ import json
 import logging
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from db import rpc
 from services.ai import client
@@ -90,9 +90,13 @@ _REFILL = re.compile(r"refills at (\d{4}-\d{2}-\d{2}T[\d:.]+Z)")
 def quota_hit(exc: Exception) -> float | None:
     """Epoch when the provider's DAILY allowance is back if the error says it ended (None for any other error)."""
     text = str(exc)
+    now = time.time()
+    if "free-models-per-day" in text:
+        # OpenRouter's free allowance is per account and resets at 00:00 UTC: waiting any shorter only burns requests.
+        today = datetime.fromtimestamp(now, timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        return (today + timedelta(days=1)).timestamp()
     if "quota day" not in text and "Daily free-tier" not in text:
         return None
-    now = time.time()
     match = _REFILL.search(text)
     until = 0.0
     if match:
