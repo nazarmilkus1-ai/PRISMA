@@ -87,3 +87,35 @@ HELP = (
     "Взнос за ивент списывается при записи и возвращается, если отменить запись до старта.\n\n"
     "PP тратятся на взносы в ивенты, косметику и улучшения; получать их можно за ивенты, задания и продажу ресурсов."
 )
+
+
+def render_hub(data: dict) -> str:
+    """The PP hub card: balance, rewards, bank and exchange in one short message."""
+    daily = data.get("daily") or {}
+    bank = data.get("bank") or {}
+    market = data.get("market") or {}
+    lines = [f"💰 <b>PRISMA Points: {fmt(data.get('balance'))} PP</b>", ""]
+    if daily.get("available"):
+        lines.append(f"🎁 Ежедневная награда готова: <b>{fmt(daily.get('reward'))} PP</b> — заберите в игре командой /daily")
+    else:
+        lines.append(f"🎁 Ежедневная награда уже получена, серия: {fmt(daily.get('streak'))}")
+    days, need = int(daily.get("week_days") or 0), int(daily.get("weekly_needed") or 4)
+    if daily.get("weekly_available"):
+        lines.append(f"📅 Недельная награда готова: <b>{fmt(daily.get('weekly_reward'))} PP</b> (команда /daily в игре)")
+    else:
+        lines.append(f"📅 Неделя: {min(days, need)} из {need} дней")
+    lines.append("")
+    deposits = int(bank.get("deposits") or 0)
+    if deposits:
+        ready = int(bank.get("matured") or 0)
+        lines.append(f"🏦 Банк: {fmt(bank.get('open_total'))} PP во вкладах ({deposits})" + (f", готово к выдаче: {ready}" if ready else ""))
+    else:
+        lines.append("🏦 Банк: вкладов нет (7 дней — 3%, 30 дней — 15%), команда /bank в игре")
+    change = float(market.get("change_pct") or 0)
+    sign = "+" if change > 0 else ""
+    line = f"📈 Биржа: курс <b>{market.get('price')} PP</b> ({sign}{change}% за сутки)"
+    if int(market.get("units") or 0):
+        line += f", у вас {fmt(market.get('units'))} ед. ≈ {fmt(market.get('value'))} PP"
+    lines.append(line)
+    lines.append("\nТорговля и вклады — в игре (/market, /bank) и на сайте в кабинете.")
+    return "\n".join(lines)
