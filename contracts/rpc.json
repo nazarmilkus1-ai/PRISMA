@@ -1,0 +1,429 @@
+{
+  "version": "3.0.0-alpha.0",
+  "rpc": [
+    {
+      "name": "app_create_link_code",
+      "caller": "member",
+      "args": [
+        {
+          "name": "p_purpose",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "app_me",
+      "caller": "member",
+      "args": [],
+      "returns": "json"
+    },
+    {
+      "name": "app_pp_send",
+      "caller": "member",
+      "args": [
+        {
+          "name": "p_to_name",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_amount",
+          "type": "bigint",
+          "optional": false
+        },
+        {
+          "name": "p_key",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "app_pp_summary",
+      "caller": "member",
+      "args": [],
+      "returns": "json"
+    },
+    {
+      "name": "app_register",
+      "caller": "member",
+      "args": [
+        {
+          "name": "p_name",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "app_story_status",
+      "caller": "member",
+      "args": [],
+      "returns": "json"
+    },
+    {
+      "name": "app_submit_application",
+      "caller": "member",
+      "args": [
+        {
+          "name": "p_answers",
+          "type": "jsonb",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "pub_overview",
+      "caller": "public",
+      "args": [],
+      "returns": "json"
+    },
+    {
+      "name": "pub_page",
+      "caller": "public",
+      "args": [
+        {
+          "name": "p_slug",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "pub_pages",
+      "caller": "public",
+      "args": [
+        {
+          "name": "p_kind",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "staff_grant_role",
+      "caller": "staff",
+      "args": [
+        {
+          "name": "p_member",
+          "type": "uuid",
+          "optional": false
+        },
+        {
+          "name": "p_role",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_grant",
+          "type": "boolean",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "staff_issue_sanction",
+      "caller": "staff",
+      "args": [
+        {
+          "name": "p_member",
+          "type": "uuid",
+          "optional": false
+        },
+        {
+          "name": "p_kind",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_reason",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_hours",
+          "type": "integer",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "staff_list_applications",
+      "caller": "staff",
+      "args": [
+        {
+          "name": "p_status",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "name": "p_limit",
+          "type": "integer",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "staff_pp_adjust",
+      "caller": "staff",
+      "args": [
+        {
+          "name": "p_member",
+          "type": "uuid",
+          "optional": false
+        },
+        {
+          "name": "p_delta",
+          "type": "bigint",
+          "optional": false
+        },
+        {
+          "name": "p_reason",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "staff_review_application",
+      "caller": "staff",
+      "args": [
+        {
+          "name": "p_application",
+          "type": "uuid",
+          "optional": false
+        },
+        {
+          "name": "p_accept",
+          "type": "boolean",
+          "optional": false
+        },
+        {
+          "name": "p_note",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "staff_revoke_sanction",
+      "caller": "staff",
+      "args": [
+        {
+          "name": "p_sanction",
+          "type": "uuid",
+          "optional": false
+        },
+        {
+          "name": "p_reason",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "staff_save_page",
+      "caller": "staff",
+      "args": [
+        {
+          "name": "p_slug",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_kind",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_title",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_body",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_published",
+          "type": "boolean",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_assistant_knowledge",
+      "caller": "service",
+      "args": [],
+      "returns": "json"
+    },
+    {
+      "name": "svc_claim_daily",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_member",
+          "type": "uuid",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_claim_weekly",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_member",
+          "type": "uuid",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_game_access",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_kind",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_external_id",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_link_identity",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_code",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_kind",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_external_id",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_member_by_identity",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_kind",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_external_id",
+          "type": "text",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_outbox_ack",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_ids",
+          "type": "bigint[]",
+          "optional": false
+        },
+        {
+          "name": "p_ok",
+          "type": "boolean",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_outbox_claim",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_target",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_limit",
+          "type": "integer",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_pp_balance",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_member",
+          "type": "uuid",
+          "optional": false
+        }
+      ],
+      "returns": "json"
+    },
+    {
+      "name": "svc_story_event",
+      "caller": "service",
+      "args": [
+        {
+          "name": "p_member",
+          "type": "uuid",
+          "optional": false
+        },
+        {
+          "name": "p_kind",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_target",
+          "type": "text",
+          "optional": false
+        },
+        {
+          "name": "p_amount",
+          "type": "integer",
+          "optional": true
+        }
+      ],
+      "returns": "json"
+    }
+  ]
+}

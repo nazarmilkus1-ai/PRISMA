@@ -1,0 +1,36 @@
+name: ORVEX
+on:
+  push:
+    branches: [orvex-3]
+  pull_request:
+    branches: [orvex-3]
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations and SQL tests
+        run: ./tools/db-test.sh
+      - name: Contracts are up to date
+        run: python3 tools/gen_contracts.py --check
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets
+        run: ./tools/scan-secrets.sh
+      - name: Version
+        run: ./tools/check-version.sh
