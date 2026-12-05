@@ -19,6 +19,7 @@ const PUBLIC_PAGES: Page[] = [
   { href: "/news", label: "Новости", keys: "news" },
   { href: "/wiki", label: "Wiki", keys: "wiki вики" },
   { href: "/rules", label: "Правила", keys: "rules" },
+  { href: "/economy", label: "Экономика", keys: "economy pp банк биржа экономика" },
   { href: "/faq", label: "FAQ", keys: "faq вопросы" },
   { href: "/status", label: "Состояние", keys: "status состояние работает статус" },
   { href: "/apply", label: "Подать анкету", keys: "apply заявка" },
