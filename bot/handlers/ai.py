@@ -68,6 +68,16 @@ async def _answer(message: types.Message, question: str, private: bool = True):
     await _answer_by_code(message, question, private)
 
 
+_quota_seen_at = 0.0  # when OpenRouter last said the day's free allowance is gone
+
+
+def _quota_note() -> str:
+    """Tells people the real reason when the model is out of its daily allowance, instead of a vague apology."""
+    if time.time() - _quota_seen_at < 6 * 3600:
+        return "ИИ на сегодня выработал дневной лимит, он вернётся в 02:00 по Киеву. "
+    return ""
+
+
 async def _answer_by_code(message: types.Message, question: str, private: bool):
     tg_id = message.from_user.id
     kind = navigator.fast_kind(question)
@@ -105,11 +115,11 @@ async def _answer_by_code(message: types.Message, question: str, private: bool):
         me = await message.bot.me()
         markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
             text="🤖 Написать PRISMA_AI в личке", url=ambient.invite_url(me.username or "", "general"))]])
-        await message.reply("😕 Сейчас не получилось ответить. Попробуй ещё раз или напиши мне в личку.",
+        await message.reply(_quota_note() + "😕 Сейчас не получилось ответить. Попробуй ещё раз или напиши мне в личку.",
                             reply_markup=markup, allow_sending_without_reply=True)
         return
     if is_configured("user"):
-        await _fallback_menu(message, "😕 Не получилось ответить. Выберите нужный раздел:")
+        await _fallback_menu(message, _quota_note() + "😕 Не получилось ответить. Выберите нужный раздел:")
     else:
         await _fallback_menu(message, "🤖 PRISMA_AI пока не подключён, но вот куда можно нажать:")
 
@@ -145,6 +155,9 @@ async def _ask_ai(message: types.Message, question: str, private: bool) -> bool:
                 memory=ai_memory.summary(chat_id, tg_id))
     except Exception as exc:  # AIError or anything unexpected: never leave «думает…» hanging
         logger.warning("member PRISMA_AI failed: %s", exc)
+        if "free-models-per-day" in str(exc):
+            global _quota_seen_at
+            _quota_seen_at = time.time()
         if waiting:
             try:
                 await waiting.delete()
