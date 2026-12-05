@@ -156,3 +156,14 @@ For the plugin, copy the example to the Paper server's plugins/PrismaPlugin/conf
 ## Configuration validation
 
 Before starting a service, check required variables against its example, confirm the Supabase project URL, keep server-only secrets out of browser bundles, verify Redis protocol URLs, and confirm Telegram IDs and bot permissions.
+
+## AI provider (OpenRouter)
+Only names are listed here; never commit values.
+- `AI_BASE_URL` — OpenAI-compatible endpoint (OpenRouter by default)
+- `AI_API_KEY_USER`, `AI_API_KEY_ADMIN`, `AI_API_KEY_AGENT` — keys; a comma-separated list rotates on 401/402/403/429
+- `AI_MODEL_USER`, `AI_MODEL_GROUP`, `AI_MODEL_ADMIN`, `AI_MODEL_AGENT`, `AI_MODEL_REVIEWER`, `AI_MODEL_FALLBACK` (`off` disables the fallback)
+- `AI_REASONING_EFFORT` — `low`/`medium`/`high`
+- `AI_PROJECT_NOTES` — short up-to-date facts the assistant must know (for example that the server is not open yet)
+- `AI_USER_LIMIT_MINUTE` (60), `AI_USER_LIMIT_DAY` (5000) — per-user navigator limits
+- `AGENT_ON_REQUEST_ONLY` (default on), `AGENT_CODE_ACCESS` (default off), `AGENT_AUTO_MERGE` (default off), `AGENT_ASSISTANT_CHECK_SECONDS` (default 21600)
+- Site: `AI_API_KEY_SITE`, `AI_MODEL_SITE`
